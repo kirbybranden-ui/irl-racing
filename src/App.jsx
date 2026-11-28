@@ -3941,32 +3941,6 @@ function MobileLeagueApp({
           </div>
         </button>
 
-        <MobileCard>
-          <div style={mobileKickerStyle}>Silly Season</div>
-          <h2 style={{ margin: "5px 0 6px", fontSize: 24 }}>🔥 Driver Market</h2>
-          <p style={{ color: "#6e6e73", lineHeight: 1.45, margin: "0 0 12px" }}>
-            Scout drivers, track re-sign interest, and follow the market before signing day.
-          </p>
-          <button
-            type="button"
-            onClick={() => go("/driver-market")}
-            style={{
-              width: "100%",
-              minHeight: 48,
-              borderRadius: 2,
-              border: "none",
-              background: "#111216",
-              color: "#ffffff",
-              fontWeight: 1000,
-              cursor: "pointer",
-              fontFamily: mobileAppFont,
-              boxShadow: "none",
-            }}
-          >
-            Enter Driver Market
-          </button>
-        </MobileCard>
-        <MobileTimelineSpotlightPanel tracks={tracks} drivers={drivers} go={go} seasonName={seasonName} />
         <MobileLatestNewsPreview go={go} />
         <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "20px 2px 12px" }}>
           <div style={{ width: 32, height: 32, borderRadius: 2, background: "#d71920", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, flexShrink: 0 }}>🏆</div>
@@ -4028,49 +4002,6 @@ function MobileLeagueApp({
 
 
 function PaintVotingRetired(){return <section style={{padding:24}}><h1>Paint voting has ended</h1><p>The paint-scheme competition and winner spotlights are no longer part of the league.</p><a href="/standings">Return to league home</a></section>;}
-
-function MobileTimelineSpotlightPanel({ tracks = [], drivers = [], go, seasonName = "" }) {
-  const { visible: challengeVisible } = useInSeasonChallenge();
-
-  const bracketDrivers = useMemo(() => {
-    return [...(drivers || [])]
-      .filter((driver) => driver && !isRemovedLeagueDriver(driver))
-      .filter((driver) => String(driver?.name || "").trim().toLowerCase() !== "orly_revo23")
-      .filter((driver) => String(driver?.number || "").trim() !== "23")
-      .sort((a, b) => (Number(b.points || 0) - Number(a.points || 0)) || (Number(b.wins || 0) - Number(a.wins || 0)))
-      .slice(0, 20);
-  }, [drivers]);
-
-  const topSeed = bracketDrivers[0];
-  const lastSeed = bracketDrivers[bracketDrivers.length - 1];
-
-  return (
-    <>
-      {challengeVisible && <>
-      <MobileSectionTitle>In-Season Tournament</MobileSectionTitle>
-      <MobileCard>
-        <div style={mobileKickerStyle}>{seasonName || "Season 1"} • Top 20</div>
-        <h2 style={{ margin: "4px 0 6px", fontSize: 20 }}>🏆 Bracket Hub</h2>
-        <p style={{ margin: 0, color: "#6e6e73", lineHeight: 1.45, fontSize: 13 }}>
-          Follow the in-season matchups and tournament results.
-        </p>
-        {topSeed && lastSeed && (
-          <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 8, alignItems: "center", fontSize: 12 }}>
-            <div style={{ background: "#0f1319", color: "#ffffff", border: "1px solid #263244", borderRadius: 12, padding: 10 }}>
-              <strong>#{topSeed.number}</strong><br />{topSeed.name}
-            </div>
-            <strong style={{ color: "#d4af37" }}>vs</strong>
-            <div style={{ background: "#0f1319", color: "#ffffff", border: "1px solid #263244", borderRadius: 12, padding: 10 }}>
-              <strong>#{lastSeed.number}</strong><br />{lastSeed.name}
-            </div>
-          </div>
-        )}
-        <MobileAction label="Open Bracket" onClick={() => go("/bracket")} />
-      </MobileCard>
-      </>}
-    </>
-  );
-}
 
 function MobileUpcomingRaceCard({ race, selectedTrack, go }) {
   if (!race) return null;
