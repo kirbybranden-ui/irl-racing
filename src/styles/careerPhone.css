@@ -1,10 +1,10 @@
 .career-phone-navigation { display: none; }
 
 @media (max-width: 768px) {
-  .career.career-driver-dashboard { padding: 12px 0 28px; min-width: 0; }
-  .career-driver-dashboard > .career-row h1 { font-size: clamp(26px, 8vw, 34px); line-height: 1.1; }
-  .career-driver-dashboard > .career-row p { margin-block: 6px; }
-  .career-driver-dashboard .career-phone-navigation { display: block; margin-bottom: 14px; }
+  .career.career-member-dashboard { padding: 12px 0 28px; min-width: 0; }
+  .career-member-dashboard > .career-row h1 { font-size: clamp(26px, 8vw, 34px); line-height: 1.1; }
+  .career-member-dashboard > .career-row p { margin-block: 6px; }
+  .career-member-dashboard .career-phone-navigation { display: block; margin-bottom: 14px; }
   .career-phone-section-picker {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -13,20 +13,20 @@
     font-size: 14px;
     font-weight: 750;
   }
-  [data-brl-theme="raceway"] .career.career-driver-dashboard .team-identity-strip {
+  [data-brl-theme="raceway"] .career.career-member-dashboard .team-identity-strip {
     margin-block: 6px;
     padding: 4px 0 4px 10px;
   }
-  .career-driver-dashboard .team-identity-strip img { width: 36px; height: 36px; }
-  .career-driver-dashboard .career-workspace-links { margin-block: 4px; gap: 12px; }
-  .career-driver-dashboard :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  .career-member-dashboard .team-identity-strip img { width: 36px; height: 36px; }
+  .career-member-dashboard .career-workspace-links { margin-block: 4px; gap: 12px; }
+  .career-member-dashboard :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
     box-sizing: border-box;
     min-height: 44px;
     min-width: 0;
     max-width: 100%;
     font-size: 16px;
   }
-  .career-driver-dashboard .career-phone-section-picker select {
+  .career-member-dashboard .career-phone-section-picker select {
     width: 100%;
     padding: 8px 10px;
     border: 1px solid #aeb3be;
@@ -34,8 +34,8 @@
     background: #fff;
     color: #191b20;
   }
-  .career-driver-dashboard .career-workspace-links a { display: inline-flex; align-items: center; min-height: 44px; }
-  .career-driver-dashboard :is(.career-form-grid, .career-grid) { grid-template-columns: minmax(0, 1fr); }
-  .career-driver-dashboard .career-card { min-width: 0; overflow-wrap: anywhere; }
-  .career-driver-dashboard .career-table-wrap { overflow-x: auto; max-width: 100%; }
+  .career-member-dashboard .career-workspace-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .career-member-dashboard :is(.career-form-grid, .career-grid) { grid-template-columns: minmax(0, 1fr); }
+  .career-member-dashboard .career-card { min-width: 0; overflow-wrap: anywhere; }
+  .career-member-dashboard .career-table-wrap { overflow-x: auto; max-width: 100%; }
 }
