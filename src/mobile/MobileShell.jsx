@@ -23,45 +23,37 @@ if (typeof window !== "undefined") {
 }
 
 function InstallBRLButton() {
-  const [showHelp, setShowHelp] = useState(false);
-  const [installed, setInstalled] = useState(() =>
-    navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches
-  );
+  const [prompt, setPrompt] = useState(() => installPrompt);
 
   useEffect(() => {
-    const finish = () => setInstalled(true);
-    window.addEventListener("appinstalled", finish);
-    return () => window.removeEventListener("appinstalled", finish);
+    const available = event => setPrompt(event);
+    const installed = () => setPrompt(undefined);
+    window.addEventListener("beforeinstallprompt", available);
+    window.addEventListener("appinstalled", installed);
+    setPrompt(installPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", available);
+      window.removeEventListener("appinstalled", installed);
+    };
   }, []);
 
+  if (!prompt) return null;
+
   async function install() {
-    const prompt = installPrompt;
-    if (!prompt) {
-      setShowHelp(current => !current);
-      return;
-    }
+    if (installPrompt !== prompt) return;
     installPrompt = undefined;
+    setPrompt(undefined);
     try {
-      const choice = await prompt.prompt();
-      if (choice?.outcome === "accepted") setInstalled(true);
-    } catch {
-      setShowHelp(true);
+      await prompt.prompt();
+    } catch (error) {
+      console.warn("BRL install prompt could not open.", error);
     }
   }
 
-  if (installed) return null;
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
   return (
-    <div>
-      <button type="button" className="brl-mobile__desktop" onClick={install}>
-        Add BRL to Home Screen
-      </button>
-      {showHelp && (ios
-        ? <p>In Safari, tap <strong>Share → Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</p>
-        : <p>Open BRL in Chrome, then tap <strong>⋮ → Add to Home screen</strong> or <strong>Install app</strong>.</p>)}
-    </div>
+    <button type="button" className="brl-mobile__desktop" onClick={install}>
+      Add BRL to Home Screen
+    </button>
   );
 }
 
