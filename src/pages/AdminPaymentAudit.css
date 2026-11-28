@@ -58,3 +58,5 @@
 .payment-audit-details-label::after { content: " ▾"; }
 .payment-audit-team-card[open] .payment-audit-details-label::after { content: " ▴"; }
 .payment-audit-report { margin-top: 28px; }
+
+.payment-audit-export { margin: 0 14px 8px; }
