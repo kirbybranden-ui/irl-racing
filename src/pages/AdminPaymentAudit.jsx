@@ -46,7 +46,64 @@ const budgetColumns = [
   ["Cash after all recorded bills", b => formatMoney(b.cash_after_all_recorded_obligations)],
 ];
 
-function OverdueTeams({ budgets, payments }) {
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[character]));
+
+function openOwnerPamphlet(budget, payments) {
+  const preview = window.open("", "_blank");
+  if (!preview) return false;
+
+  const teamName = escapeHtml(budget.team);
+  const outstanding = payments.filter(payment => payment.outstanding > 0 && payment.audit_status !== "cancelled");
+  const rows = outstanding.map(payment => (
+    `<tr><td>${escapeHtml(payment.driver || "Team obligation")}<small>${escapeHtml(payment.kind)}</small></td>
+    <td>${escapeHtml(dateTime.format(new Date(payment.due_at)))}</td>
+    <td>${escapeHtml(money(payment.outstanding))}</td>
+    <td>${payment.audit_status === "overdue" ? "Overdue" : "Upcoming"}</td></tr>`
+  )).join("");
+
+  preview.opener = null;
+  preview.document.open();
+  preview.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>BRL Season 2 Payment Summary - ${teamName}</title>
+    <style>
+      @page{size:letter;margin:.55in}
+      *{box-sizing:border-box}body{font:15px/1.45 system-ui,sans-serif;color:#17191c;max-width:780px;margin:24px auto;padding:0 16px}
+      header{border-top:5px solid #a5262c;padding-top:12px}h1{font-size:30px;margin:6px 0}h2{font-size:19px;margin:20px 0 8px}
+      p{margin:6px 0}small{display:block;color:#525860}.status{border:1px solid #c9cdd0;border-left:5px solid #426855;padding:10px 14px;margin-top:14px}
+      .overdue{border-left-color:#a5262c;color:#8a2126}dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+      dl div{border:1px solid #d9dddf;padding:8px 10px}dt{font-size:13px}dd{font-size:18px;font-weight:750;margin:0}
+      table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:7px 4px;border-bottom:1px solid #d9dddf;overflow-wrap:anywhere}
+      button{padding:10px 14px;margin-bottom:14px;font:inherit;cursor:pointer}
+      @media print{button{display:none}body{margin:0;padding:0}tr,dl div,.status{break-inside:avoid}thead{display:table-header-group}}
+    </style></head><body>
+    <button type="button" id="print-pamphlet">Print / Save as PDF</button>
+    <header><small>BUDWEISER RACING LEAGUE · SEASON 2</small>
+      <h1>${teamName} Payment Summary</h1>
+      <p>Prepared ${escapeHtml(dateTime.format(new Date()))} CT</p>
+    </header>
+    <div class="status${budget.overdue_count > 0 ? " overdue" : ""}">
+      <strong>${budget.overdue_count > 0 ? `${budget.overdue_count} overdue · ${escapeHtml(money(budget.overdue_now))} owed` : "No overdue payments"}</strong>
+    </div>
+    <h2>Team cash projection</h2>
+    <dl>${[
+      ["Current cash", budget.current_cash],
+      ["Cash after overdue bills", budget.cash_after_overdue],
+      ["Projected cash in 7 days", budget.projected_cash_7_days],
+      ["Projected cash in 30 days", budget.projected_cash_30_days],
+    ].map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(formatMoney(value))}</dd></div>`).join("")}</dl>
+    <p><small>Projections subtract recorded obligations from current cash. Future receipts, operating costs, and fund restrictions are outside the projection.</small></p>
+    <h2>Outstanding payments</h2>
+    ${rows ? `<table><thead><tr><th>Payee / Type</th><th>Due (CT)</th><th>Balance</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>` : "<p>No outstanding recorded payments.</p>"}
+    </body></html>`);
+  preview.document.close();
+  preview.document.getElementById("print-pamphlet").addEventListener("click", () => preview.print());
+  return true;
+}
+
+function OverdueTeams({ budgets, payments, onExport }) {
   const overdue = payments.filter(payment => payment.audit_status === "overdue");
   const overdueByTeam = new Map();
   for (const payment of overdue) {
@@ -75,6 +132,7 @@ function OverdueTeams({ budgets, payments }) {
                 {oldest && <span>Oldest due {dateTime.format(new Date(oldest))} CT</span>}
                 <span className="payment-audit-details-label">Payment details</span>
               </summary>
+              <button type="button" className="payment-audit-export" onClick={() => onExport(row)}>Export {row.team} owner pamphlet</button>
               <AuditTable caption={`Overdue payments for ${row.team}`} columns={paymentColumns} rows={bills} rowKey="payment_id" empty="No payment details available." />
             </details>
           );
@@ -88,6 +146,7 @@ export default function AdminPaymentAudit() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [team, setTeam] = useState("");
+  const [exportError, setExportError] = useState("");
   const [request, setRequest] = useState(0);
 
   useEffect(() => {
@@ -109,18 +168,27 @@ export default function AdminPaymentAudit() {
   const budgets = report.filter(item => item.section === "budget").map(item => item.record);
   const payments = report.filter(item => item.section === "payment").map(item => item.record);
 
+  const selectedBudget = budgets.find(row => row.team === team);
+
+  function exportPamphlet(budget) {
+    const opened = openOwnerPamphlet(budget, payments.filter(payment => payment.team === budget.team));
+    setExportError(opened ? "" : "Allow pop-ups for BRL and try exporting again.");
+  }
+
   return (
     <main>
       <div className="admin-page-intro"><h1>Payment Audit</h1><p>Review Season 2 payments, overdue obligations, and team cash projections.</p></div>
       <button type="button" disabled={result === null && !error} onClick={() => { setResult(null); setError(""); setRequest(value => value + 1); }}>Refresh audit</button>
       {error ? <p role="alert">{error}</p> : result === null ? <p role="status">Loading payment audit…</p> : <>
-        <OverdueTeams budgets={budgets} payments={payments} />
+        <OverdueTeams budgets={budgets} payments={payments} onExport={exportPamphlet} />
+        {exportError && <p role="alert">{exportError}</p>}
         <section className="payment-audit-report" aria-labelledby="payment-audit-report-heading">
         <h2 id="payment-audit-report-heading">Budget and payment records</h2>
         <label>Filter records by team <select value={team} onChange={event => setTeam(event.target.value)}>
         <option value="">All teams</option>
         {budgets.map(row => <option key={row.team}>{row.team}</option>)}
-        </select></label>
+        </select></label>{" "}
+        <button type="button" disabled={!selectedBudget} onClick={() => exportPamphlet(selectedBudget)}>Export owner pamphlet</button>
         <p>Projections start with current cash and subtract recorded obligations. Future receipts, operating costs, and fund restrictions are outside these projections.</p>
         <AuditTable caption="Team cash projections" columns={budgetColumns} rows={budgets.filter(row => !team || row.team === team)} rowKey="team" empty="No team budgets found." />
         <AuditTable caption="Payment history and schedule" columns={paymentColumns} rows={payments.filter(row => !team || row.team === team)} rowKey="payment_id" empty="No recorded payments." />
