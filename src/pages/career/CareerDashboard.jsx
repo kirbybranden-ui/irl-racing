@@ -1,3 +1,4 @@
+import "../../styles/careerPhone.css";
 import {careerWorkspaceData} from "../../lib/careerWorkspace";
 import { supabase } from "../../lib/supabase";
 import OwnerFinancialSuspension from "../../components/career/OwnerFinancialSuspension";
@@ -320,12 +321,27 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
   const doc = data.contracts.find(c => c.id === selected), funding = (ownerWorkspace || adminWorkspace) ? data.agreements.find(a => a.id === fundingDoc) : null;
   if (doc && !draft) return <div className="career">{notices}<ContractDocument contract={doc} me={me} isOwner={myApprovedTeams.some(t => t.id === doc.team_id)} isSuperAdmin={root} onBack={() => openContract(null)} onAction={run} onNegotiate={c => setDraft({ prior: c, adminDelegation: adminWorkspace && root })} busy={busy} numberChanges={data.numberChanges || []} /></div>;
   if (funding) return <div className="career">{notices}<FundingDocument agreement={funding} team={data.teams.find(t => t.id === funding.team_id)} me={me} owner={owned.some(t => t.id === funding.team_id)} busy={busy} onClose={() => openFunding(null)} onSign={signature => run("sign_funding", { id: funding.id, signature })} /></div>;
-  return <main className={`career${themed ? " brl-team-themed" : ""}`} data-team-theme={themeTeamCode || undefined} style={themed ? theme.style : undefined}><div className="career-row"><div><div className="career-kicker">BRL / {adminWorkspace ? "League administration" : ownerWorkspace ? "Team management" : "Driver dashboard"}</div><h1>{adminWorkspace ? "League administration" : ownerWorkspace ? "Owner HQ" : "My Career"}</h1><p><strong>{me.gamertag}</strong> · <Badge value={me.status} /></p></div><div className="career-actions"><a href="/standings">League home ↗</a><button onClick={() => logoutOfLeague().then(() => window.location.assign("/login")).catch(e => setError(e.message))}>Log out</button></div></div>
+  return <main className={`career${themed ? " brl-team-themed" : ""}${!ownerWorkspace && !adminWorkspace ? " career-driver-dashboard" : ""}`} data-team-theme={themeTeamCode || undefined} style={themed ? theme.style : undefined}><div className="career-row"><div><div className="career-kicker">BRL / {adminWorkspace ? "League administration" : ownerWorkspace ? "Team management" : "Driver dashboard"}</div><h1>{adminWorkspace ? "League administration" : ownerWorkspace ? "Owner HQ" : "My Career"}</h1><p><strong>{me.gamertag}</strong> · <Badge value={me.status} /></p></div><div className="career-actions"><a href="/standings">League home ↗</a><button onClick={() => logoutOfLeague().then(() => window.location.assign("/login")).catch(e => setError(e.message))}>Log out</button></div></div>
     {themed && <section className="team-identity-strip" aria-label="Your team">{theme.logoUrl && <img src={theme.logoUrl} alt={`${themeTeam?.name || theme.fullName} logo`} />}<div><strong>{themeTeam?.name || theme.fullName || themeTeamCode}</strong><span>{ownerWorkspace ? "Owner HQ" : "Driver career"} · {themeTeamCode}{themeTeam?.manufacturer ? ` · ${themeTeam.manufacturer}` : ""}</span></div></section>}
     {ownerWorkspace && financialLoading && <p role="status">Checking owner financial clearance…</p>}
     {ownerWorkspace && financialError && <p className="career-error" role="alert">Financial clearance check unavailable: {financialError}. The database will continue to enforce owner restrictions.</p>}
     <div className="career-workspace-links">{rawData.isSuperAdmin || (rawData.manufacturerRoles||[]).length ? <a href="/admin">Admin Portal ↗</a> : null}{ownerWorkspace ? <a href="/career">My Career ↗</a> : ["owner", "independent"].includes(me.kind) || data.isSuperAdmin ? <a href="/team-hq">Owner HQ ↗</a> : manufacturer ? <a href="/admin/support">Manufacturer staff ↗</a> : null}</div>
-    <nav className="career-nav" aria-label={adminWorkspace ? "League administration sections" : ownerWorkspace ? "Owner HQ sections" : "Career sections"}>{tabs.map(([key, label]) => <button key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>{label}</button>)}</nav>{notices}
+    <nav className="career-nav" aria-label={adminWorkspace ? "League administration sections" : ownerWorkspace ? "Owner HQ sections" : "Career sections"}>{tabs.map(([key, label]) => <button key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>{label}</button>)}</nav>
+    {!ownerWorkspace && !adminWorkspace && <nav className="career-phone-navigation" aria-label="Career sections on mobile">
+      <div className="career-phone-shortcuts">
+        {tabs.filter(([key]) => ["overview", "stats", "money", "offers"].includes(key)).map(([key, label]) => (
+          <button type="button" key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>
+            {label.replace(/^My /, "")}
+          </button>
+        ))}
+      </div>
+      <label className="career-phone-section-picker">
+        Career section
+        <select value={currentTab} onChange={event => changeTab(event.target.value)}>
+          {tabs.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+    </nav>}{notices}
     {ownerWorkspace && ["overview","leases","offers","payments"].includes(currentTab) && owned.map(t=><TeamCostBreakdown key={t.id} data={data} team={t} busy={busy} run={run}/>)}
     {adminWorkspace && currentTab === "overview" && <section className="career-card"><h2>League staff workspace</h2><p>Manage team funding, loans, independent contracts, number administration and manufacturer support here. Owner signatures and team operations remain in Owner HQ.</p></section>}
     {currentTab === "overview" && !adminWorkspace && <OwnerBuildNotice teams={myApprovedTeams} onBuild={ownerWorkspace ? () => changeTab("team") : undefined} />}
