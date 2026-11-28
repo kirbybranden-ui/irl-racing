@@ -180,6 +180,36 @@ function AdminSeatAssignment({ data, busy, onAssign }) {
     </form>
   </section>;
 }
+function OwnerPhoneTools({ tabs, currentTab, onChange }) {
+  const [firstTab] = tabs;
+  function openSection(key) {
+    onChange(key);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  if (currentTab !== firstTab[0]) {
+    return (
+      <nav className="owner-phone-toolbar" aria-label="Owner HQ sections">
+        <button type="button" onClick={() => openSection(firstTab[0])}>‹ Overview</button>
+        <strong>{tabs.find(([key]) => key === currentTab)?.[1]}</strong>
+      </nav>
+    );
+  }
+
+  return (
+    <nav className="owner-phone-tools" aria-label="Owner HQ sections">
+      <h2>Owner tools</h2>
+      <div>
+        {tabs.slice(1).map(([key, label]) => (
+          <button type="button" key={key} onClick={() => openSection(key)}>
+            <span>{label}</span><span aria-hidden="true">›</span>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 export default function CareerDashboard({ workspace = "driver", initialTab, seasons = [], activeSeasonId = "", leagueReady = false }) {
   const isPhone = useIsMobile();
   const ownerWorkspace = workspace === "owner", adminWorkspace = workspace === "admin";
@@ -323,13 +353,16 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
   const doc = data.contracts.find(c => c.id === selected), funding = (ownerWorkspace || adminWorkspace) ? data.agreements.find(a => a.id === fundingDoc) : null;
   if (doc && !draft) return <div className="career">{notices}<ContractDocument contract={doc} me={me} isOwner={myApprovedTeams.some(t => t.id === doc.team_id)} isSuperAdmin={root} onBack={() => openContract(null)} onAction={run} onNegotiate={c => setDraft({ prior: c, adminDelegation: adminWorkspace && root })} busy={busy} numberChanges={data.numberChanges || []} /></div>;
   if (funding) return <div className="career">{notices}<FundingDocument agreement={funding} team={data.teams.find(t => t.id === funding.team_id)} me={me} owner={owned.some(t => t.id === funding.team_id)} busy={busy} onClose={() => openFunding(null)} onSign={signature => run("sign_funding", { id: funding.id, signature })} /></div>;
-  return <main className={`career${themed ? " brl-team-themed" : ""}${!adminWorkspace ? " career-member-dashboard" : ""}`} data-team-theme={themeTeamCode || undefined} style={themed ? theme.style : undefined}><div className="career-row"><div><div className="career-kicker">BRL / {adminWorkspace ? "League administration" : ownerWorkspace ? "Team management" : "Driver dashboard"}</div><h1>{adminWorkspace ? "League administration" : ownerWorkspace ? "Owner HQ" : "My Career"}</h1><p><strong>{me.gamertag}</strong> · <Badge value={me.status} /></p></div><div className="career-actions"><a href="/standings">League home ↗</a><button onClick={() => logoutOfLeague().then(() => window.location.assign("/login")).catch(e => setError(e.message))}>Log out</button></div></div>
-    {themed && <section className="team-identity-strip" aria-label="Your team">{theme.logoUrl && <img src={theme.logoUrl} alt={`${themeTeam?.name || theme.fullName} logo`} />}<div><strong>{themeTeam?.name || theme.fullName || themeTeamCode}</strong><span>{ownerWorkspace ? "Owner HQ" : "Driver career"} · {themeTeamCode}{themeTeam?.manufacturer ? ` · ${themeTeam.manufacturer}` : ""}</span></div></section>}
+  const ownerPhone = isPhone && ownerWorkspace && !adminWorkspace;
+  return <main className={`career${themed ? " brl-team-themed" : ""}${!adminWorkspace ? " career-member-dashboard" : ""}${ownerPhone ? " owner-phone-dashboard" : ""}`} data-team-theme={themeTeamCode || undefined} style={themed ? theme.style : undefined}><div className="career-row"><div><div className="career-kicker">BRL / {adminWorkspace ? "League administration" : ownerWorkspace ? "Team management" : "Driver dashboard"}</div><h1>{adminWorkspace ? "League administration" : ownerWorkspace ? "Owner HQ" : "My Career"}</h1><p><strong>{me.gamertag}</strong> · <Badge value={me.status} /></p></div><div className="career-actions"><a href="/standings">League home ↗</a><button onClick={() => logoutOfLeague().then(() => window.location.assign("/login")).catch(e => setError(e.message))}>Log out</button></div></div>
+    {themed && <section className="team-identity-strip" aria-label="Your team">{theme.logoUrl && <img src={theme.logoUrl} alt={`${themeTeam?.name || theme.fullName} logo`} />}<div><strong>{themeTeam?.name || theme.fullName || themeTeamCode}</strong><span>{!ownerPhone && (ownerWorkspace ? "Owner HQ · " : "Driver career · ")}{themeTeamCode}{themeTeam?.manufacturer ? ` · ${themeTeam.manufacturer}` : ""}</span></div></section>}
     {ownerWorkspace && financialLoading && <p role="status">Checking owner financial clearance…</p>}
     {ownerWorkspace && financialError && <p className="career-error" role="alert">Financial clearance check unavailable: {financialError}. The database will continue to enforce owner restrictions.</p>}
     <div className="career-workspace-links">{rawData.isSuperAdmin || (rawData.manufacturerRoles||[]).length ? <a href="/admin">Admin Portal ↗</a> : null}{ownerWorkspace ? <a href="/career">My Career ↗</a> : ["owner", "independent"].includes(me.kind) || data.isSuperAdmin ? <a href="/team-hq">Owner HQ ↗</a> : manufacturer ? <a href="/admin/support">Manufacturer staff ↗</a> : null}</div>
-    {isPhone && !adminWorkspace ? (
-      <nav className="career-phone-navigation" aria-label={ownerWorkspace ? "Owner HQ sections" : "Career sections"}>
+    {ownerPhone ? (
+      <OwnerPhoneTools tabs={tabs} currentTab={currentTab} onChange={changeTab} />
+    ) : isPhone && !adminWorkspace ? (
+      <nav className="career-phone-navigation" aria-label="Career sections">
         <label className="career-phone-section-picker">
           <span>Section</span>
           <select value={currentTab} onChange={event => changeTab(event.target.value)}>
