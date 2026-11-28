@@ -1083,19 +1083,39 @@ export default function StandingsPage({ drivers, teams, manufacturerStandings = 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
               <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
                 <h3 style={{ marginTop: 0, color: "#d4af37" }}>Race Finish Points</h3>
-                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Winner receives 55 points. 2nd receives 35 points, then points decrease by 1 per position through the field.</p>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>1st earns 55 points and 2nd earns 35. Points decrease by one per position through 35th, which earns 2. Positions 36th through 40th earn 1 point each.</p>
               </div>
               <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
                 <h3 style={{ marginTop: 0, color: "#d4af37" }}>Stage Points</h3>
-                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Top 10 stage finishers receive points: 10, 9, 8, 7, 6, 5, 4, 3, 2, 1.</p>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>The top 10 in each scoring stage earn 10 through 1 point. Most points races have two stages. Charlotte has three.</p>
               </div>
               <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
-                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Penalty Points</h3>
-                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Penalty deductions increase by offense: 1st -5, 2nd -10, 3rd -15, 4th+ -25.</p>
+                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Pole, Fastest Lap &amp; DNF</h3>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Pole and fastest lap each award 1 point. A DNF forfeits finish points and fastest-lap eligibility. Earned pole and stage points are retained.</p>
               </div>
               <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
-                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Total Formula</h3>
-                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Finish Points + Stage Points + Bonuses - Penalties = Total Points.</p>
+                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Race Score &amp; Point Penalties</h3>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Add finish, stage, pole, and eligible fastest-lap points, then subtract assessed point penalties. Regular-season point penalties still count when a driver's gross race score is dropped.</p>
+              </div>
+              <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
+                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Driver Championship</h3>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Drop the three lowest gross scores from the 12-race regular season. The highest adjusted total wins the regular-season title. The top 16 eligible drivers qualify for the Chase. Starting Chase points by seed are 30, 25, 20, 18, 16, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1, and 0. The highest total after eight Chase races wins. There are no Chase drops or eliminations.</p>
+              </div>
+              <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
+                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Owner Championship</h3>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Published team points count across all 20 points races. There are no drops or Chase reset. Routine paint submissions and interviews earn zero championship points.</p>
+              </div>
+              <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
+                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Manufacturer Championship</h3>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Each manufacturer counts its four highest driver scores in each points race. Scores accumulate across all 20 points races, with no drops or Chase reset.</p>
+              </div>
+              <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
+                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Preseason</h3>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>Preseason races award zero points in the Driver, Owner, and Manufacturer championships.</p>
+              </div>
+              <div style={{ background: "#0f1319", border: "1px solid #2c3440", borderRadius: 14, padding: 14 }}>
+                <h3 style={{ marginTop: 0, color: "#d4af37" }}>Race Fees &amp; DNF Charges</h3>
+                <p style={{ opacity: 0.82, lineHeight: 1.5 }}>The race entry fee is $10,000 in league dollars. An applicable DNF charge is $40,000 in addition to the entry fee.</p>
               </div>
             </div>
           </div>
