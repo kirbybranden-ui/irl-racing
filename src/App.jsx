@@ -4079,10 +4079,10 @@ function MobileLeaderCard({ leader, go }) {
       onClick={() => go(`/driver/${leader.number}`)}
       style={{ ...mobileCardStyle, width: "100%", textAlign: "left", color: "#111216", cursor: "pointer", display: "flex", alignItems: "center", gap: 14, marginBottom: 10 }}
     >
-      <div style={{ width: 60, height: 60, borderRadius: 2, background: "#111216", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 1000 }}>#{leader.number}</div>
+      {renderTeamBadge(leader.team || "Independent", 48)}
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={mobileKickerStyle}>Points Leader</div>
-        <strong style={{ display: "block", fontSize: 20, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{leader.name}</strong>
+        <strong style={{ display: "block", fontSize: 20, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>#{leader.number} {leader.name}</strong>
         <span style={{ color: "#6e6e73", fontSize: 12 }}>{leader.team || "Independent"} • {leader.manufacturer || ""}</span>
       </div>
       <div style={{ textAlign: "right" }}>
@@ -4781,7 +4781,19 @@ function MobileHero({ kicker, title, subtitle }) { return <section style={mobile
 function MobileCard({ children }) { return <section data-brl-surface="section" style={mobileCardStyle}>{children}</section>; }
 function MobileAction({ label, onClick, secondary = false }) { return <button type="button" onClick={onClick} style={{ ...mobileActionStyle, background: secondary ? "#111827" : "#d4af37", color: secondary ? "#ffffff" : "#111111", borderColor: secondary ? "#263244" : "#d4af37" }}>{label}</button>; }
 function MobileStatGrid({ items }) { return <div style={mobileStatGridStyle}>{items.map(([label, value]) => <div data-brl-surface="stat" key={label} style={mobileStatCardStyle}><div style={{ color: "#6e6e73", fontSize: 11, fontWeight: 900, textTransform: "uppercase" }}>{label}</div><strong style={{ fontSize: 20 }}>{value}</strong></div>)}</div>; }
-function MobileStandingsList({ drivers, go }) { return <div>{drivers.map((driver, index) => <button type="button" key={`${driver.number}-${driver.name}`} onClick={() => go(`/driver/${driver.number}`)} style={mobileDriverCardStyle}><div style={mobileRankStyle}>{index + 1}</div><div style={{ minWidth: 0 }}><strong style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>#{driver.number} {driver.name}</strong><span style={{ color: "#6e6e73", fontSize: 12 }}>{getTeamIdentifier(driver.team || "Independent")} • {driver.manufacturer || ""}</span></div><div style={mobilePointsStyle}>{driver.points || 0}<span style={{ display: "block", fontSize: 10, color: "#6e6e73" }}>PTS</span></div></button>)}</div>; }
+function MobileStandingsList({ drivers, go }) {
+  return <div>{drivers.map((driver, index) => (
+    <button type="button" key={driver.id || `${driver.number}-${driver.name}`} onClick={() => go(`/driver/${driver.number}`)} style={mobileDriverCardStyle}>
+      <div style={mobileRankStyle}>{index + 1}</div>
+      {renderTeamBadge(driver.team || "Independent", 36)}
+      <div style={{ minWidth: 0 }}>
+        <strong style={{ display: "block", overflowWrap: "anywhere" }}>#{driver.number} {driver.name}</strong>
+        <span style={{ color: "#6e6e73", fontSize: 12 }}>{[getTeamIdentifier(driver.team || "Independent"), driver.manufacturer].filter(Boolean).join(" • ")}</span>
+      </div>
+      <div style={mobilePointsStyle}>{driver.points || 0}<span style={{ display: "block", fontSize: 10, color: "#6e6e73" }}>PTS</span></div>
+    </button>
+  ))}</div>;
+}
 function MobileSectionTitle({ children }) { return <h2 style={{ fontSize: 16, margin: "20px 2px 10px", color: "#1d1d1f", fontWeight: 950 }}>{children}</h2>; }
 
 
@@ -4932,7 +4944,19 @@ function MobileDriverProfilePolished({ driver, driverNumber, raceHistory = [], t
     </div>
   );
 }
-function MobileTeamRow({ team, index }) { return <a href={`/team/${encodeURIComponent(team.team || team.name)}`} style={{ ...mobileSmallRowStyle, color: "inherit", textDecoration: "none", minHeight: 48 }}><strong>{index + 1}. {getTeamIdentifier(team.team || team.name)}</strong><span>{team.points || 0} pts ↗</span></a>; }
+function MobileTeamRow({ team, index }) {
+  const name = team.team || team.name;
+  return (
+    <a href={`/team/${encodeURIComponent(name)}`} style={{ ...mobileSmallRowStyle, color: "inherit", textDecoration: "none", minHeight: 48 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+        <strong>{index + 1}.</strong>
+        {renderTeamBadge(name, 36)}
+        <strong style={{ overflowWrap: "anywhere" }}>{getTeamIdentifier(name)}</strong>
+      </span>
+      <span style={{ flexShrink: 0 }}>{team.points || 0} pts ↗</span>
+    </a>
+  );
+}
 function MobileManufacturerRow({ manufacturer, index }) { return <a href={`/manufacturer/${encodeURIComponent(manufacturer.manufacturer || manufacturer.name)}`} style={{ ...mobileSmallRowStyle, color: "inherit", textDecoration: "none", minHeight: 48 }}><strong>{index + 1}. {manufacturer.manufacturer || manufacturer.name}</strong><span>{manufacturer.points || 0} pts ↗</span></a>; }
 function MobileRaceCard({ race }) { return <MobileCard><div style={mobileKickerStyle}>Next Race</div><h2 style={{ margin: "4px 0" }}>{race.name || race.track || "Race"}</h2><p style={{ color: "#6e6e73", margin: 0 }}>{race.date || "Date TBA"} • Qualifying 9:15 PM • Race 9:30 PM</p></MobileCard>; }
 
@@ -4991,7 +5015,7 @@ const mobileContentStyle = { padding: "0 16px 36px" };
 const mobileHeroStyle = { background: "#f7f7f5", borderRadius: 0, padding: "32px 0 28px", marginBottom: 22, border: 0, borderBottom: "2px solid #111216", boxShadow: "none" };
 const mobileKickerStyle = { color: "#d71920", fontSize: 10, fontWeight: 950, textTransform: "uppercase", letterSpacing: 2 };
 const mobileCardStyle = { background: "transparent", border: 0, borderTop: "1px solid #d6d7d9", borderRadius: 0, padding: "20px 0", marginBottom: 8, boxShadow: "none" };
-const mobileDriverCardStyle = { width: "100%", background: "transparent", color: "#111216", border: 0, borderBottom: "1px solid #d6d7d9", borderRadius: 0, padding: "15px 0", marginBottom: 0, display: "grid", gridTemplateColumns: "38px 1fr auto", alignItems: "center", gap: 10, textAlign: "left", boxShadow: "none" };
+const mobileDriverCardStyle = { width: "100%", background: "transparent", color: "#111216", border: 0, borderBottom: "1px solid #d6d7d9", borderRadius: 0, padding: "15px 0", marginBottom: 0, display: "grid", gridTemplateColumns: "26px 36px minmax(0, 1fr) auto", alignItems: "center", gap: 10, textAlign: "left", boxShadow: "none" };
 const mobileRankStyle = { width: 34, height: 34, background: "#111216", color: "#fff", borderRadius: 2, display: "grid", placeItems: "center", fontWeight: 1000 };
 const mobilePointsStyle = { fontWeight: 1000, fontSize: 19, textAlign: "right", color: "#111216" };
 const mobileBottomNavStyle = { position: "fixed", left: 0, right: 0, bottom: 0, background: "#111216", borderTop: "2px solid #d71920", display: "grid", gridTemplateColumns: "repeat(5, 1fr)", padding: "7px 4px calc(7px + env(safe-area-inset-bottom, 0px))", zIndex: 30 };
