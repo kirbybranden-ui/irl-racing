@@ -1,3 +1,4 @@
+import useIsMobile from "../../mobile/useIsMobile";
 import "../../styles/careerPhone.css";
 import {careerWorkspaceData} from "../../lib/careerWorkspace";
 import { supabase } from "../../lib/supabase";
@@ -180,6 +181,7 @@ function AdminSeatAssignment({ data, busy, onAssign }) {
   </section>;
 }
 export default function CareerDashboard({ workspace = "driver", initialTab, seasons = [], activeSeasonId = "", leagueReady = false }) {
+  const isPhone = useIsMobile();
   const ownerWorkspace = workspace === "owner", adminWorkspace = workspace === "admin";
   const [rawData, setData] = useState(null), [error, setError] = useState(""), [status, setStatus] = useState(""), [busy, setBusy] = useState(false), [tab, setTab] = useState(() => window.location.hash.slice(1) || initialTab || (window.location.pathname.includes("contracts") ? "offers" : window.location.pathname.includes("market") ? "teams" : window.location.pathname === "/manufacturer-hq" ? "funding" : "overview")), [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get("contract")), [fundingDoc, setFundingDoc] = useState(() => new URLSearchParams(window.location.search).get("funding")), [draft, setDraft] = useState(null), [search, setSearch] = useState("");
   const [financialStatus, setFinancialStatus] = useState(null);
@@ -326,22 +328,18 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
     {ownerWorkspace && financialLoading && <p role="status">Checking owner financial clearance…</p>}
     {ownerWorkspace && financialError && <p className="career-error" role="alert">Financial clearance check unavailable: {financialError}. The database will continue to enforce owner restrictions.</p>}
     <div className="career-workspace-links">{rawData.isSuperAdmin || (rawData.manufacturerRoles||[]).length ? <a href="/admin">Admin Portal ↗</a> : null}{ownerWorkspace ? <a href="/career">My Career ↗</a> : ["owner", "independent"].includes(me.kind) || data.isSuperAdmin ? <a href="/team-hq">Owner HQ ↗</a> : manufacturer ? <a href="/admin/support">Manufacturer staff ↗</a> : null}</div>
-    <nav className="career-nav" aria-label={adminWorkspace ? "League administration sections" : ownerWorkspace ? "Owner HQ sections" : "Career sections"}>{tabs.map(([key, label]) => <button key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>{label}</button>)}</nav>
-    {!ownerWorkspace && !adminWorkspace && <nav className="career-phone-navigation" aria-label="Career sections on mobile">
-      <div className="career-phone-shortcuts">
-        {tabs.filter(([key]) => ["overview", "stats", "money", "offers"].includes(key)).map(([key, label]) => (
-          <button type="button" key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>
-            {label.replace(/^My /, "")}
-          </button>
-        ))}
-      </div>
-      <label className="career-phone-section-picker">
-        Career section
-        <select value={currentTab} onChange={event => changeTab(event.target.value)}>
-          {tabs.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-      </label>
-    </nav>}{notices}
+    {isPhone && !ownerWorkspace && !adminWorkspace ? (
+      <nav className="career-phone-navigation" aria-label="Career sections">
+        <label className="career-phone-section-picker">
+          <span>Section</span>
+          <select value={currentTab} onChange={event => changeTab(event.target.value)}>
+            {tabs.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+      </nav>
+    ) : (
+      <nav className="career-nav" aria-label={adminWorkspace ? "League administration sections" : ownerWorkspace ? "Owner HQ sections" : "Career sections"}>{tabs.map(([key, label]) => <button key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>{label}</button>)}</nav>
+    )}{notices}
     {ownerWorkspace && ["overview","leases","offers","payments"].includes(currentTab) && owned.map(t=><TeamCostBreakdown key={t.id} data={data} team={t} busy={busy} run={run}/>)}
     {adminWorkspace && currentTab === "overview" && <section className="career-card"><h2>League staff workspace</h2><p>Manage team funding, loans, independent contracts, number administration and manufacturer support here. Owner signatures and team operations remain in Owner HQ.</p></section>}
     {currentTab === "overview" && !adminWorkspace && <OwnerBuildNotice teams={myApprovedTeams} onBuild={ownerWorkspace ? () => changeTab("team") : undefined} />}
