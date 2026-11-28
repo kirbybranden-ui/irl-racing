@@ -41,10 +41,17 @@ export default function MobileShell({ title = "Budweiser Racing League", childre
     return () => { document.body.style.overflow = previous; trigger.current?.focus(); };
   }, [open]);
 
+  const compactStandings = title === "Cup Standings" && ["/", "/standings"].includes(path);
+  const logoutButton = signedIn && onLogout && (
+    <button className="brl-mobile__desktop" type="button" disabled={signingOut} onClick={async () => { setSigningOut(true); setError(""); try { await onLogout(); } catch (failure) { setError(failure.message || "Could not sign out. Try again."); } finally { setSigningOut(false); } }}>{signingOut ? "Signing out…" : "Log out"}</button>
+  );
+
   const menu = <>
     <label className="brl-mobile__search">Find a page<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Schedule, voting, contracts…" /></label>
     {groups.map((group) => <section className="brl-mobile__menu-group" key={group.title}><h3>{group.title}</h3>{group.links.map(([label, href]) => <a key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}<span aria-hidden="true">↗</span></a>)}</section>)}
     {!groups.length && <p role="status">No matching pages.</p>}
+    {logoutButton}
+    {error && <p role="alert">{error}</p>}
     <button className="brl-mobile__desktop" type="button" onClick={() => { document.cookie = "bcl-force-desktop=1; path=/; max-age=2592000"; window.location.reload(); }}>View desktop version</button>
   </>;
 
@@ -52,10 +59,11 @@ export default function MobileShell({ title = "Budweiser Racing League", childre
     <a className="brl-mobile__skip" href="#mobile-content">Skip to content</a>
     <header className="brl-mobile__header"><a href="/" className="brl-mobile__brand" aria-label="BRL home"><img src={logo} alt="" /><span>BRL<small>RACING LEAGUE</small></span></a><div className="brl-mobile__header-actions">{signedIn && (session?.isDriver || session?.isOwner || session?.isAdmin) && <a href="/notifications" aria-label="Notifications">🔔</a>}{signedIn ? <a className="brl-mobile__profile" href="/career" aria-label="My dashboard">{number ? `#${number}` : "HQ"}</a> : <button type="button" onClick={() => onLoginClick ? onLoginClick() : window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`)}>Log in</button>}</div></header>
     <main id="mobile-content" className="brl-mobile__content">
+      {!compactStandings && <>
       <div className="brl-mobile__eyebrow">{team ? brand?.fullName || team : "ONE LEAGUE. ONE COMMUNITY."}</div>
       <div className="brl-mobile__title-row"><h1>{title === "Cup Standings" ? "Race Center" : title}</h1>{teamLogo && <img src={teamLogo} alt={`${team} logo`} />}</div>
-      {signedIn && <div className="brl-mobile__session"><a href="/career">{number ? `#${number} ` : ""}{name}<small>{role || "League member"}</small></a>{onLogout && <button type="button" disabled={signingOut} onClick={async () => { setSigningOut(true); setError(""); try { await onLogout(); } catch (failure) { setError(failure.message || "Could not sign out. Try again."); } finally { setSigningOut(false); } }}>{signingOut ? "Signing out…" : "Log out"}</button>}</div>}
-      {error && <p role="alert">{error}</p>}
+      {signedIn && <div className="brl-mobile__session"><a href="/career">{number ? `#${number} ` : ""}{name}<small>{role || "League member"}</small></a></div>}
+      </>}
       <div className="brl-mobile__page">{menuPage ? menu : children}</div>
     </main>
     <nav className="brl-mobile__tabs" aria-label="Mobile navigation">{tabs.map(([label, href, icon]) => <a key={label} href={href} aria-current={active(href) ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</a>)}<button ref={trigger} type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}><span aria-hidden="true">☰</span>More</button></nav>
