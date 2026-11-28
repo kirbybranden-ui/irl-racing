@@ -85,3 +85,34 @@
   }
   .owner-phone-toolbar strong { font-size: 16px; overflow-wrap: anywhere; }
 }
+
+@media (max-width: 768px) {
+  .career.owner-phone-dashboard .owner-phone-quick {
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid #d9d8d2;
+    border-radius: 14px;
+    background: #ebeae5;
+  }
+  .career.owner-phone-dashboard .owner-phone-tools button,
+  .career.owner-phone-dashboard .owner-phone-toolbar button,
+  .career.brl-team-themed.owner-phone-dashboard .owner-phone-tools button:not(:disabled),
+  .career.brl-team-themed.owner-phone-dashboard .owner-phone-toolbar button:not(:disabled) {
+    width: 100%;
+    margin: 0;
+    border: 1px solid #d9d8d2;
+    background: #fff;
+    color: #191b20;
+    box-shadow: none;
+    font-size: 14px;
+  }
+  .career.owner-phone-dashboard .owner-phone-toolbar button { width: auto; }
+  .career.owner-phone-dashboard .owner-phone-tools summary,
+  .career.owner-phone-dashboard .owner-phone-costs > summary {
+    color: #343740;
+    font-size: 14px;
+  }
+  .career.owner-phone-dashboard .owner-phone-costs:not([open]) > :not(summary) {
+    display: none;
+  }
+}
