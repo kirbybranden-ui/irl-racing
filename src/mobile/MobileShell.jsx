@@ -30,7 +30,7 @@ export default function MobileShell({ title = "Budweiser Racing League", childre
   const number = session?.driverNumber;
   const role = (session?.roles || []).map((role) => ROLE_LABELS[role] || role).join(" · ");
   const groups = mobileMenuGroups.map((group) => ({ ...group, links: group.links.filter(([label, href]) => canSeeRoute(session, href) && (!isChallengeRoute(href) || challengeVisible) && (!href.startsWith("/my-") || signedIn) && `${label} ${group.title}`.toLowerCase().includes(query.toLowerCase())) })).filter((group) => group.links.length);
-  const tabs = [["Home", "/", "⌂"], ["Race", "/schedule", "⚑"], ["Media", "/interviews", "◉"], ["My Career", signedIn ? "/career" : "/login?next=%2Fcareer", "◎"]];
+  const tabs = [["Home", "/", "⌂"], ["Schedule", "/schedule", "⚑"], ["Media", "/interviews", "◉"], ["My Career", signedIn ? "/career" : "/login?next=%2Fcareer", "◎"]];
   const active = (href) => href === "/" ? ["/", "/standings"].includes(path) : href === "/schedule" ? ["/schedule", "/tracks", "/season-schedule"].includes(path) : href === "/interviews" ? ["/interviews", "/media", "/strategy", "/public-interviews", "/news"].includes(path) : path === href || (href === "/career" && path.startsWith("/driver/"));
 
   useEffect(() => {
