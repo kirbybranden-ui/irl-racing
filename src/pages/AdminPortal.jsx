@@ -1477,7 +1477,10 @@ export default function AdminPortal({
     closeWorkspace();setPortalTask(id);
     const actions={'add-driver':()=>setQuickAddDriverOpen(true),join:()=>setAuxiliaryTask('join'),roster:()=>openHrDepartment('drivers'),owners:()=>openHrDepartment('owners'),access:()=>openHrDepartment('access'),tracks:()=>openRaceOperations('tracks'),drafts:()=>openRaceOperations('drafts'),'race-history':()=>openRaceOperations('history'),arca:()=>openArcaOperations('races'),banking:()=>openFinanceDepartment('transactions'),contracts:()=>openFinanceDepartment('contracts'),ticker:()=>openPublicRelations('ticker'),winner:()=>openPublicRelations('winner'),media:()=>openPublicRelations('media'),watch:()=>openPublicRelations('watch'),settings:openSettings};
     if(actions[id])actions[id]();else setAuxiliaryTask(id);
-    if(writeHistory)window.history.pushState(null,'',task.path);
+    if (writeHistory) {
+      window.history.pushState(null, '', task.path);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }
   useEffect(()=>{
     const sync=()=>{const id=new URLSearchParams(window.location.search).get('task');if(id)navigatePortalTask(id,false);else{closeWorkspace();setPortalTask('');}};
