@@ -12,6 +12,59 @@ export const mobileMenuGroups = [
   { title: "League operations", links: [["Admin Portal", "/admin"]] },
 ];
 
+// Capture the browser prompt before the league page finishes loading.
+let installPrompt;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+  });
+  window.addEventListener("appinstalled", () => { installPrompt = undefined; });
+}
+
+function InstallBRLButton() {
+  const [showHelp, setShowHelp] = useState(false);
+  const [installed, setInstalled] = useState(() =>
+    navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches
+  );
+
+  useEffect(() => {
+    const finish = () => setInstalled(true);
+    window.addEventListener("appinstalled", finish);
+    return () => window.removeEventListener("appinstalled", finish);
+  }, []);
+
+  async function install() {
+    const prompt = installPrompt;
+    if (!prompt) {
+      setShowHelp(current => !current);
+      return;
+    }
+    installPrompt = undefined;
+    try {
+      const choice = await prompt.prompt();
+      if (choice?.outcome === "accepted") setInstalled(true);
+    } catch {
+      setShowHelp(true);
+    }
+  }
+
+  if (installed) return null;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  return (
+    <div>
+      <button type="button" className="brl-mobile__desktop" onClick={install}>
+        Add BRL to Home Screen
+      </button>
+      {showHelp && (ios
+        ? <p>In Safari, tap <strong>Share → Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</p>
+        : <p>Open BRL in Chrome, then tap <strong>⋮ → Add to Home screen</strong> or <strong>Install app</strong>.</p>)}
+    </div>
+  );
+}
+
 // Keep the URL as the source of truth: links survive reloads and browser Back.
 export default function MobileShell({ title = "Budweiser Racing League", children, session = null, onLoginClick, onLogout, menuPage = false }) {
   const { visible: challengeVisible } = useInSeasonChallenge();
@@ -50,6 +103,7 @@ export default function MobileShell({ title = "Budweiser Racing League", childre
     <label className="brl-mobile__search">Find a page<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Schedule, voting, contracts…" /></label>
     {groups.map((group) => <section className="brl-mobile__menu-group" key={group.title}><h3>{group.title}</h3>{group.links.map(([label, href]) => <a key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}<span aria-hidden="true">↗</span></a>)}</section>)}
     {!groups.length && <p role="status">No matching pages.</p>}
+    <InstallBRLButton />
     {logoutButton}
     {error && <p role="alert">{error}</p>}
     <button className="brl-mobile__desktop" type="button" onClick={() => { document.cookie = "bcl-force-desktop=1; path=/; max-age=2592000"; window.location.reload(); }}>View desktop version</button>
