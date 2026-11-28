@@ -5589,7 +5589,8 @@ export default function App() {
       if (url.origin !== window.location.origin) return;
       if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash === window.location.hash) return;
       window.history.pushState(null, "", url.pathname + url.search + url.hash);
-      renderCurrentRoute();
+      // Admin workspaces also listen for URL changes within /admin.
+      window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
       window.scrollTo({ top: 0, behavior: "instant" });
     };
     const onMobileLink = (event) => {
