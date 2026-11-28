@@ -196,16 +196,26 @@ function OwnerPhoneTools({ tabs, currentTab, onChange }) {
     );
   }
 
+  const quickLabels = { team: "Setup", offers: "Contracts", payments: "Payments", leases: "Numbers" };
+  const available = tabs.slice(1);
+  const shortcuts = available.filter(([key]) => Object.hasOwn(quickLabels, key));
+  const otherTools = available.filter(([key]) => !Object.hasOwn(quickLabels, key));
+
   return (
     <nav className="owner-phone-tools" aria-label="Owner HQ sections">
-      <h2>Owner tools</h2>
-      <div>
-        {tabs.slice(1).map(([key, label]) => (
-          <button type="button" key={key} onClick={() => openSection(key)}>
-            <span>{label}</span><span aria-hidden="true">›</span>
-          </button>
+      {shortcuts.length > 0 && <div className="owner-phone-quick">
+        {shortcuts.map(([key, label]) => (
+          <button type="button" key={key} aria-label={label} onClick={() => openSection(key)}>{quickLabels[key]}</button>
         ))}
-      </div>
+      </div>}
+      {otherTools.length > 0 && <details open={shortcuts.length ? undefined : true}>
+        <summary>More tools</summary>
+        <div className="owner-phone-more">
+          {otherTools.map(([key, label]) => (
+            <button type="button" key={key} onClick={() => openSection(key)}>{label}</button>
+          ))}
+        </div>
+      </details>}
     </nav>
   );
 }
@@ -373,7 +383,12 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
     ) : (
       <nav className="career-nav" aria-label={adminWorkspace ? "League administration sections" : ownerWorkspace ? "Owner HQ sections" : "Career sections"}>{tabs.map(([key, label]) => <button key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>{label}</button>)}</nav>
     )}{notices}
-    {ownerWorkspace && ["overview","leases","offers","payments"].includes(currentTab) && owned.map(t=><TeamCostBreakdown key={t.id} data={data} team={t} busy={busy} run={run}/>)}
+    {ownerWorkspace && ["overview","leases","offers","payments"].includes(currentTab) && owned.map(t => ownerPhone ? (
+      <details className="owner-phone-costs" key={t.id}>
+        <summary>{owned.length > 1 ? `${t.code} · Team costs` : "Team costs"}</summary>
+        <TeamCostBreakdown data={data} team={t} busy={busy} run={run} />
+      </details>
+    ) : <TeamCostBreakdown key={t.id} data={data} team={t} busy={busy} run={run} />)}
     {adminWorkspace && currentTab === "overview" && <section className="career-card"><h2>League staff workspace</h2><p>Manage team funding, loans, independent contracts, number administration and manufacturer support here. Owner signatures and team operations remain in Owner HQ.</p></section>}
     {currentTab === "overview" && !adminWorkspace && <OwnerBuildNotice teams={myApprovedTeams} onBuild={ownerWorkspace ? () => changeTab("team") : undefined} />}
     {!ownerWorkspace && !adminWorkspace && ["overview", "stats", "money"].includes(currentTab) && <DriverCareerSummary data={data} seasons={seasons} seasonId={activeSeasonId} leagueReady={leagueReady} section={currentTab} onTab={changeTab} onContract={openContract} />}
