@@ -1,0 +1,61 @@
+.career-phone-navigation { display: none; }
+
+@media (max-width: 768px) {
+  .career.career-driver-dashboard { padding: 12px 0 28px; min-width: 0; }
+  .career-driver-dashboard > .career-row h1 { font-size: clamp(26px, 8vw, 34px); line-height: 1.1; }
+  .career-driver-dashboard > .career-row p { margin-block: 6px; }
+  .career-driver-dashboard > .career-nav { display: none; }
+  .career-driver-dashboard .career-phone-navigation {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
+    border: 1px solid #d6d8df;
+    border-radius: 16px;
+    background: #fff;
+    color: #191b20;
+  }
+  .career-phone-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: #eef0f4;
+  }
+  .career-driver-dashboard .career-phone-shortcuts button {
+    min-height: 44px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 750;
+    background: transparent;
+    color: #252831;
+  }
+  .career-driver-dashboard .career-phone-shortcuts button[aria-pressed="true"] {
+    color: #941e27;
+    background: #fff;
+    box-shadow: 0 1px 4px #0002;
+  }
+  .career-phone-section-picker { display: grid; gap: 5px; font-weight: 700; font-size: 14px; }
+  .career-driver-dashboard :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    box-sizing: border-box;
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .career-driver-dashboard .career-phone-section-picker select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #aeb3be;
+    border-radius: 10px;
+    background: #fff;
+    color: #191b20;
+  }
+  .career-driver-dashboard .career-workspace-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .career-driver-dashboard :is(.career-form-grid, .career-grid) { grid-template-columns: minmax(0, 1fr); }
+  .career-driver-dashboard .career-card { min-width: 0; overflow-wrap: anywhere; }
+  .career-driver-dashboard .career-table-wrap { overflow-x: auto; max-width: 100%; }
+}
