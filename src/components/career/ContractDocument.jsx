@@ -1,5 +1,6 @@
 import { DesignTerms } from "./TeamFunding";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
 import { money, signatureConsent } from "../../lib/career";
 import "../../styles/career.css";
 export function Signature({ value, label }) {
@@ -17,6 +18,25 @@ export default function ContractDocument({ contract: c, onBack, me, isOwner, isS
   const t = c.terms, closed = !["offered", "partially_signed"].includes(c.status) || new Date(c.expires_at) <= new Date();
   const [delegationReason, setDelegationReason] = useState("");
   const [financialOverride,setFinancialOverride]=useState(false);
+  const hasCompensationAmendment = c.id === "dc66d875-4648-4197-a1df-9fe55d03385e";
+  const [amendmentResult, setAmendmentResult] = useState(null);
+  useEffect(() => {
+    if (!hasCompensationAmendment) return;
+    let cancelled = false;
+    async function loadAmendment() {
+      try {
+        const { data, error } = await supabase.rpc("brl_get_compensation_amendment", { contract_value: c.id });
+        if (error) throw error;
+        if (!cancelled) setAmendmentResult({ id: c.id, data });
+      } catch {
+        if (!cancelled) setAmendmentResult({ id: c.id, error: true });
+      }
+    }
+    loadAmendment();
+    return () => { cancelled = true; };
+  }, [c.id, hasCompensationAmendment]);
+  const currentAmendment = amendmentResult?.id === c.id ? amendmentResult : null;
+  const amendment = currentAmendment?.data;
   const canOwner = c.kind === "independent" ? isSuperAdmin : isOwner;
   const canDriver = me?.user_id === c.driver_user;
   const fixedOwnerAgreement = t.mandatoryOwnerDriver === true || t.mandatoryOwnerDriver === "true" || t.existingOwnerPayroll === true || t.existingOwnerPayroll === "true";
@@ -37,6 +57,22 @@ export default function ContractDocument({ contract: c, onBack, me, isOwner, isS
       <dl className="agreement-parties"><div><dt>Driving role</dt><dd>{t.driverRole || (c.kind === "independent" ? "Independent" : "Driver / existing agreement")}</dd></div><div><dt>Driver / Registered gamertag</dt><dd>{t.driverGamertag}</dd></div><div><dt>{c.kind === "independent" ? "League approval / Team" : "Owner / Team"}</dt><dd>{t.ownerGamertag} · {t.teamName}</dd></div><div><dt>Manufacturer / Assigned number</dt><dd>{t.manufacturer} · {t.ownerManagement ? "Owner salary · no driver seat" : `#${t.number}`}</dd></div><div><dt>Effective dates / Term</dt><dd>{t.startsOn} through {t.endsOn} · {t.seasons} season(s)</dd></div></dl>
       <section><h2>1. Appointment and eligibility</h2><p>{t.ownerManagement ? "The named owner accepts the required management salary without creating a driver seat." : "The named driver accepts the seat and team-leased car number shown above."} The agreement becomes effective only after both parties sign this exact version and the league validates team approval, seat availability, number ownership, and funding. Registration or approval of a seat request alone does not activate a driver.</p></section>
       <section><h2>2. Compensation and payment responsibility</h2><p>Base compensation for the full stated term: <strong>{money(t.salary)}</strong>. Signing bonus: <strong>{money(t.bonus)}</strong>, payable at activation. Early-exit buyout: <strong>{money(t.buyout)}</strong>, capped at 1.5 times the base compensation stated here.</p><p>{t.paymentResponsibility}</p>{c.kind === "independent" ? <p>This is a super-admin-approved independent ride. It does not create an employee salary payable to the same owner/driver.</p> : <table><thead><tr><th>Installment</th><th>Due</th><th>Gross amount</th></tr></thead><tbody>{(t.schedule || []).map((p, i) => <tr key={i}><td>{i + 1}</td><td>{new Date(p.due_at).toLocaleDateString()}</td><td>{money(p.amount)}</td></tr>)}</tbody></table>}<p>League taxes and deductions remain governed by the applicable league banking rules. Unpaid funding claims do not excuse an owner’s payment obligations.</p></section>
+      {hasCompensationAmendment && <section aria-label="Compensation amendment">
+        <h2>Compensation amendment</h2>
+        {!currentAmendment && <p role="status">Loading amendment…</p>}
+        {currentAmendment && !amendment && <p role="alert">The compensation amendment is unavailable. Reopen this agreement to retry.</p>}
+        {amendment && <>
+          <p>This amendment governs the base compensation and signing bonus in Section 2.</p>
+          <dl className="agreement-parties">
+            <div><dt>Amended base compensation</dt><dd>{money(amendment.base_salary)}</dd></div>
+            <div><dt>Signing bonus</dt><dd>{money(amendment.signing_bonus)}</dd></div>
+            <div><dt>Total compensation</dt><dd>{money(Number(amendment.base_salary) + Number(amendment.signing_bonus))}</dd></div>
+          </dl>
+          <p>AMS owes the remaining base salary and signing bonus immediately. The original {money(amendment.original_salary_credit)} base payment is credited toward the amended total.</p>
+          <p>Additional base paid {money(amendment.salary_correction_paid)} · Bonus paid {money(amendment.bonus_correction_paid)} · Outstanding {money(Number(amendment.base_salary) + Number(amendment.signing_bonus) - Number(amendment.original_salary_credit) - Number(amendment.salary_correction_paid) - Number(amendment.bonus_correction_paid))}</p>
+          <p>Source offer {amendment.source_offer_id}</p>
+        </>}
+      </section>}
       <section><h2>3. Media obligations</h2><p>{t.mandatoryMedia}</p><p className="agreement-preserve">{t.mediaRequirements}</p></section>
       <section><h2>4. Manufacturer obligations</h2><p>The approved manufacturer is <strong>{t.manufacturer}</strong>. The driver must use that manufacturer’s eligible vehicle and observe league branding rules.</p><p className="agreement-preserve">{t.manufacturerRequirements}</p></section>
       <section><h2>5. Sponsor obligations</h2><p className="agreement-preserve">{t.sponsorRequirements}</p><p>Sponsor placement, appearance dates, promotion requirements, conflicting-sponsor restrictions, required evidence, and deadlines must be stated in the agreed requirements. No unsigned additional obligation becomes part of this agreement.</p></section>
