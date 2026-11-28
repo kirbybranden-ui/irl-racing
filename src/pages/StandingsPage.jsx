@@ -1509,25 +1509,6 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
         <PaintSchemeWinnerStandingsCard tracks={tracks} drivers={drivers} />
         {seriesId !== "arca" && <PreviousRaceWinnerStandingsCard supabase={supabase} />}
 
-        <button
-          type="button"
-          onClick={() => (window.location.pathname = "/driver-market")}
-          style={{
-            ...glassCard,
-            width: "100%",
-            textAlign: "left",
-            padding: isMobile ? 16 : 22,
-            marginBottom: isMobile ? 12 : 18,
-            cursor: "pointer",
-            color: "#1d1d1f",
-            background: "linear-gradient(135deg, rgba(255,255,255,0.90), rgba(255,248,220,0.86))",
-          }}
-        >
-          <div style={{ color: "#b45309", fontSize: 12, fontWeight: 1000, letterSpacing: 1.3, textTransform: "uppercase" }}>Silly Season</div>
-          <div style={{ marginTop: 6, fontSize: isMobile ? 24 : 30, fontWeight: 1000 }}>🔥 Driver Market</div>
-          <div style={{ marginTop: 5, color: "#6e6e73", fontWeight: 720 }}>Scout drivers, track current-team re-sign interest, and follow the market before signing day.</div>
-        </button>
-
         {onesToWatch.length > 0 && (
           <section style={{ ...glassCard, padding: 20, marginBottom: 18 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 14, flexWrap: "wrap", marginBottom: 14 }}>
