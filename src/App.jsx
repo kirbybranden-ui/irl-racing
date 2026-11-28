@@ -3580,7 +3580,6 @@ function MobileLeagueApp({
   const sortedTeams = [...teams].sort((a, b) => (b.points || 0) - (a.points || 0));
   const sortedManufacturers = [...manufacturerStandings].sort((a, b) => (b.points || 0) - (a.points || 0));
   const upcomingRace = getUpcomingRaceByDate(tracks || []);
-  const leader = sortedDrivers[0];
   const { access: mobileAccess } = useLeagueAccess();
   const [mobileSession, setMobileSession] = useState(() => mobileAccess || { mode: "guest", displayName: "Guest" });
   useEffect(() => { setMobileSession(mobileAccess || { mode: "guest", displayName: "Guest" }); }, [mobileAccess]);
@@ -4002,7 +4001,6 @@ function MobileLeagueApp({
 
         {mobileStandingsTab === "drivers" && (
           <>
-            {leader && <MobileLeaderCard leader={leader} go={go} />}
             <MobileStandingsList drivers={sortedDrivers} go={go} />
           </>
         )}
@@ -4068,28 +4066,6 @@ function MobileTimelineSpotlightPanel({ tracks = [], drivers = [], go, seasonNam
       </MobileCard>
       </>}
     </>
-  );
-}
-
-function MobileLeaderCard({ leader, go }) {
-  if (!leader) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => go(`/driver/${leader.number}`)}
-      style={{ ...mobileCardStyle, width: "100%", textAlign: "left", color: "#111216", cursor: "pointer", display: "flex", alignItems: "center", gap: 14, marginBottom: 10 }}
-    >
-      {renderTeamBadge(leader.team || "Independent", 48)}
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={mobileKickerStyle}>Points Leader</div>
-        <strong style={{ display: "block", fontSize: 20, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>#{leader.number} {leader.name}</strong>
-        <span style={{ color: "#6e6e73", fontSize: 12 }}>{leader.team || "Independent"} • {leader.manufacturer || ""}</span>
-      </div>
-      <div style={{ textAlign: "right" }}>
-        <div style={{ fontSize: 26, fontWeight: 1000 }}>{leader.points || 0}</div>
-        <div style={{ color: "#6e6e73", fontSize: 10, fontWeight: 900 }}>PTS</div>
-      </div>
-    </button>
   );
 }
 
@@ -4785,8 +4761,8 @@ function MobileStandingsList({ drivers, go }) {
   return <div>{drivers.map((driver, index) => (
     <button type="button" key={driver.id || `${driver.number}-${driver.name}`} onClick={() => go(`/driver/${driver.number}`)} style={mobileDriverCardStyle}>
       <div style={mobileRankStyle}>{index + 1}</div>
-      {renderTeamBadge(driver.team || "Independent", 36)}
-      <div style={{ minWidth: 0 }}>
+      {renderTeamBadge(driver.team || "Independent", 32)}
+      <div style={{ minWidth: 0, flex: 1 }}>
         <strong style={{ display: "block", overflowWrap: "anywhere" }}>#{driver.number} {driver.name}</strong>
         <span style={{ color: "#6e6e73", fontSize: 12 }}>{[getTeamIdentifier(driver.team || "Independent"), driver.manufacturer].filter(Boolean).join(" • ")}</span>
       </div>
@@ -5015,9 +4991,9 @@ const mobileContentStyle = { padding: "0 16px 36px" };
 const mobileHeroStyle = { background: "#f7f7f5", borderRadius: 0, padding: "32px 0 28px", marginBottom: 22, border: 0, borderBottom: "2px solid #111216", boxShadow: "none" };
 const mobileKickerStyle = { color: "#d71920", fontSize: 10, fontWeight: 950, textTransform: "uppercase", letterSpacing: 2 };
 const mobileCardStyle = { background: "transparent", border: 0, borderTop: "1px solid #d6d7d9", borderRadius: 0, padding: "20px 0", marginBottom: 8, boxShadow: "none" };
-const mobileDriverCardStyle = { width: "100%", background: "transparent", color: "#111216", border: 0, borderBottom: "1px solid #d6d7d9", borderRadius: 0, padding: "15px 0", marginBottom: 0, display: "grid", gridTemplateColumns: "26px 36px minmax(0, 1fr) auto", alignItems: "center", gap: 10, textAlign: "left", boxShadow: "none" };
-const mobileRankStyle = { width: 34, height: 34, background: "#111216", color: "#fff", borderRadius: 2, display: "grid", placeItems: "center", fontWeight: 1000 };
-const mobilePointsStyle = { fontWeight: 1000, fontSize: 19, textAlign: "right", color: "#111216" };
+const mobileDriverCardStyle = { width: "100%", background: "transparent", color: "#111216", border: 0, borderBottom: "1px solid #d6d7d9", borderRadius: 0, padding: "9px 0", marginBottom: 0, display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 8, textAlign: "left", boxShadow: "none" };
+const mobileRankStyle = { flex: "0 0 24px", textAlign: "center", color: "#555861", fontSize: 13, fontWeight: 800 };
+const mobilePointsStyle = { flexShrink: 0, fontWeight: 1000, fontSize: 19, textAlign: "right", color: "#111216" };
 const mobileBottomNavStyle = { position: "fixed", left: 0, right: 0, bottom: 0, background: "#111216", borderTop: "2px solid #d71920", display: "grid", gridTemplateColumns: "repeat(5, 1fr)", padding: "7px 4px calc(7px + env(safe-area-inset-bottom, 0px))", zIndex: 30 };
 const mobileDesktopSwitchCardStyle = { marginTop: 35, marginBottom: 84, background: "transparent", border: 0, borderTop: "1px solid #d6d7d9", borderRadius: 0, padding: "20px 0", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, boxShadow: "none" };
 const mobileDesktopSwitchButtonStyle = { border: "1px solid #111216", borderRadius: 2, padding: "11px 13px", background: "transparent", color: "#111216", fontWeight: 900, fontSize: 11, whiteSpace: "nowrap", cursor: "pointer" };
