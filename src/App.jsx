@@ -4877,7 +4877,7 @@ function MobileManufacturerRow({ manufacturer, index }) {
       <span style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 12, minWidth: 0 }}>
         <strong style={{ flexShrink: 0 }}>{index + 1}.</strong>
         {logo
-          ? <img src={logo} alt={label} style={{ width: 76, height: 38, objectFit: "contain", objectPosition: "left center" }} />
+          ? <img src={logo} alt={label} style={{ width: 116, height: 58, display: "block", objectFit: "contain", objectPosition: "left center" }} />
           : <strong>{label}</strong>}
       </span>
       <span style={{ flexShrink: 0 }}>{manufacturer.points || 0} pts ↗</span>
