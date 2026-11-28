@@ -5,7 +5,7 @@ import LeagueBroadcastSettings from "./components/streams/LeagueBroadcastSetting
 import {canEnterAdminPortal,canUseAdminRoute} from "./lib/adminPortalAccess";
 import CareerDashboard from "./pages/career/CareerDashboard";
 import AccountDialog from "./components/auth/AccountDialog";
-import { publishChallengeSetting, useInSeasonChallenge } from "./lib/inSeasonChallenge";
+import { isChallengeRoute, publishChallengeSetting, useInSeasonChallenge } from "./lib/inSeasonChallenge";
 import MobileShell from "./mobile/MobileShell";
 import HomepageFeaturedPhoto from "./components/home/HomepageFeaturedPhoto";
 import MediaCenter from "./components/ai/MediaCenter";
@@ -3581,6 +3581,7 @@ function MobileLeagueApp({
   const sortedManufacturers = [...manufacturerStandings].sort((a, b) => (b.points || 0) - (a.points || 0));
   const upcomingRace = getUpcomingRaceByDate(tracks || []);
   const { access: mobileAccess } = useLeagueAccess();
+  const { visible: challengePublished } = useInSeasonChallenge();
   const [mobileSession, setMobileSession] = useState(() => mobileAccess || { mode: "guest", displayName: "Guest" });
   useEffect(() => { setMobileSession(mobileAccess || { mode: "guest", displayName: "Guest" }); }, [mobileAccess]);
   const isGuestSession = !mobileSession?.userId;
@@ -3647,8 +3648,10 @@ function MobileLeagueApp({
     return frame("Season schedule", "standings", <SchedulePage tracks={tracks} raceHistory={raceHistory} seasons={seasons} activeSeasonId={activeSeasonId}/>);
   }
 
-  if (path === "/tournament" || path === "/in-season-tournament" || path === "/in-season-bracket" || path === "/bracket") {
-    return dataFrame("Tournament", "standings", <InSeasonTournamentPage drivers={drivers} raceHistory={raceHistory} />);
+  if (isChallengeRoute(path)) {
+    return challengePublished
+      ? dataFrame("Tournament", "standings", <InSeasonTournamentPage drivers={drivers} raceHistory={raceHistory} />)
+      : frame("In-Season Challenge", "standings", <MobileCard><p>The league hasn’t posted the In-Season Challenge yet.</p><MobileAction label="Back to standings" onClick={() => go("/standings")} /></MobileCard>);
   }
   if (path === "/chat") return dataFrame("League Chat", "more", isGuestSession ? <MobileGuestLockedCard title="League Chat Requires Driver Login" go={go} /> : <LeagueChatPage drivers={drivers} />);
   if (path === "/message-center") return frame("Messages", "more", <LeagueMessageCenter drivers={drivers} session={mobileSession} mobile go={go} />);
