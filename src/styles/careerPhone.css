@@ -45,12 +45,22 @@
   .owner-phone-dashboard > .career-row { margin-bottom: 6px; }
   .owner-phone-dashboard .owner-phone-tools,
   .owner-phone-dashboard .owner-phone-toolbar { margin: 8px 0 16px; }
-  .owner-phone-tools h2 { margin: 0 0 8px; font-size: 19px; }
-  .owner-phone-tools > div {
+  .owner-phone-quick,
+  .owner-phone-more {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
+  .owner-phone-tools details { margin-top: 6px; }
+  .owner-phone-tools summary,
+  .owner-phone-costs > summary {
+    display: list-item;
+    min-height: 44px;
+    padding: 10px 8px;
+    cursor: pointer;
+    font-weight: 750;
+  }
+  .owner-phone-costs { border-top: 1px solid #d2d5dd; }
   .owner-phone-dashboard .owner-phone-tools button,
   .owner-phone-dashboard .owner-phone-toolbar button {
     min-height: 48px;
@@ -64,15 +74,10 @@
     text-transform: none;
   }
   .owner-phone-dashboard .owner-phone-tools button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    min-height: 56px;
-    text-align: left;
+    min-height: 44px;
+    text-align: center;
     white-space: normal;
   }
-  .owner-phone-tools button span:last-child { color: #616875; }
   .owner-phone-toolbar {
     display: flex;
     align-items: center;
