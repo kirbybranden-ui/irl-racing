@@ -21,6 +21,7 @@ export const ADMIN_TASKS=[
  task('live','Live control','Manage league live controls.','Race operations','/admin/live-control'),
  task('arca','ARCA operations','Existing ARCA input and history.','Race operations','/admin?task=arca','/admin/permissions'),
  task('funding','Funding center','Treasury, team grants, costs, loans and number approvals.','Funding & teams','/admin/funding'),
+ task('payment-audit','Payment Audit','Review overdue payments, payroll history, and team cash projections.','Funding & teams','/admin/payment-audit'),
  task('numbers','Numbers & charters','Number changes, legacy leases and charter applications.','Funding & teams','/admin/manufacturer-leases'),
  task('support','Manufacturer support','Prepare and review manufacturer support.','Funding & teams','/admin/support'),
  task('appointments','Staff appointments','Assign manufacturer representatives.','Funding & teams','/admin/appointments'),
