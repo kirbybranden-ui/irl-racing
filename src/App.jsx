@@ -27,6 +27,7 @@ import JoinRequestForm from "./components/auth/JoinRequestForm";
 import { readStreamDirectory } from "./lib/memberStreams";
 import RoleLogin from "./components/auth/RoleLogin";
 import RoleManagement from "./pages/RoleManagement";
+import AdminPaymentAudit from "./pages/AdminPaymentAudit";
 import RaceRecorderPage from "./pages/RaceRecorderPage";
 import LeagueComparisonPage from "./pages/LeagueComparisonPage";
 import { useLeagueAccess, hasLeagueRole, canSeeRoute } from "./lib/roleAccess";
@@ -7931,6 +7932,7 @@ export default function App() {
   if (!isHydrated && ["/admin","/race-recorder","/owners","/compare"].includes(path)) return accessPage(<p role="status">Loading league data…</p>);
   if(path === "/admin" && !isAdminAuthenticated)return <AdminWorkspaceNav access={verifiedAccess} home/>;
   if (["/stories"].includes(path) && !isAdminAuthenticated) return <p>Full admin access is required.</p>;
+  if (path === "/admin/payment-audit") return adminPage(<AdminPaymentAudit />);
   if (["/admin/contracts","/admin/funding","/admin/support","/admin/appointments"].includes(path)) {
     const defaultTab={"/admin/contracts":"offers","/admin/funding":"budgets","/admin/support":"funding","/admin/manufacturer-leases":"leases","/admin/appointments":"appointments"}[path];
     return adminPage(<CareerDashboard key={path} workspace="admin" initialTab={defaultTab} seasons={seasons} activeSeasonId={activeSeasonId} leagueReady={isHydrated}/>);
