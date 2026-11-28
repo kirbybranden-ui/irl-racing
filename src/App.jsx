@@ -4867,7 +4867,23 @@ function MobileTeamRow({ team, index }) {
     </a>
   );
 }
-function MobileManufacturerRow({ manufacturer, index }) { return <a href={`/manufacturer/${encodeURIComponent(manufacturer.manufacturer || manufacturer.name)}`} style={{ ...mobileSmallRowStyle, color: "inherit", textDecoration: "none", minHeight: 48 }}><strong>{index + 1}. {manufacturer.manufacturer || manufacturer.name}</strong><span>{manufacturer.points || 0} pts ↗</span></a>; }
+function MobileManufacturerRow({ manufacturer, index }) {
+  const name = String(manufacturer.manufacturer || manufacturer.name || "").trim();
+  const logoKey = Object.keys(manufacturerLogos).find(key => key.toLowerCase() === name.toLowerCase());
+  const logo = manufacturerLogos[logoKey];
+  const label = name || "Unknown manufacturer";
+  return (
+    <a href={`/manufacturer/${encodeURIComponent(name)}`} style={{ ...mobileSmallRowStyle, flexWrap: "nowrap", color: "inherit", textDecoration: "none", minHeight: 48 }}>
+      <span style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 12, minWidth: 0 }}>
+        <strong style={{ flexShrink: 0 }}>{index + 1}.</strong>
+        {logo
+          ? <img src={logo} alt={label} style={{ width: 76, height: 38, objectFit: "contain", objectPosition: "left center" }} />
+          : <strong>{label}</strong>}
+      </span>
+      <span style={{ flexShrink: 0 }}>{manufacturer.points || 0} pts ↗</span>
+    </a>
+  );
+}
 function MobileRaceCard({ race }) { return <MobileCard><div style={mobileKickerStyle}>Next Race</div><h2 style={{ margin: "4px 0" }}>{race.name || race.track || "Race"}</h2><p style={{ color: "#6e6e73", margin: 0 }}>{race.date || "Date TBA"} • Qualifying 9:15 PM • Race 9:30 PM</p></MobileCard>; }
 
 
