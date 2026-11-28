@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { money } from "../lib/career";
+import { careerAction, money } from "../lib/career";
 import "./AdminPaymentAudit.css";
 
 const dateTime = new Intl.DateTimeFormat("en-US", {
@@ -103,7 +103,7 @@ function openOwnerPamphlet(budget, payments) {
   return true;
 }
 
-function OverdueTeams({ budgets, payments, onExport }) {
+function OverdueTeams({ budgets, payments, onExport, onPay, paying }) {
   const overdue = payments.filter(payment => payment.audit_status === "overdue");
   const overdueByTeam = new Map();
   for (const payment of overdue) {
@@ -133,7 +133,9 @@ function OverdueTeams({ budgets, payments, onExport }) {
                 <span className="payment-audit-details-label">Payment details</span>
               </summary>
               <button type="button" className="payment-audit-export" onClick={() => onExport(row)}>Export {row.team} owner pamphlet</button>
-              <AuditTable caption={`Overdue payments for ${row.team}`} columns={paymentColumns} rows={bills} rowKey="payment_id" empty="No payment details available." />
+              <AuditTable caption={`Overdue payments for ${row.team}`} columns={[...paymentColumns, ["Action", payment => (
+                <button type="button" disabled={paying} onClick={() => onPay(payment)}>Pay from team funds</button>
+              )]]} rows={bills} rowKey="payment_id" empty="No payment details available." />
             </details>
           );
         })}
@@ -147,6 +149,8 @@ export default function AdminPaymentAudit() {
   const [error, setError] = useState("");
   const [team, setTeam] = useState("");
   const [exportError, setExportError] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [paymentNotice, setPaymentNotice] = useState(null);
   const [request, setRequest] = useState(0);
 
   useEffect(() => {
@@ -170,6 +174,26 @@ export default function AdminPaymentAudit() {
 
   const selectedBudget = budgets.find(row => row.team === team);
 
+  async function payOverdue(payment) {
+    if (paying || payment.audit_status !== "overdue") return;
+    const payee = payment.driver || "this team obligation";
+    if (!window.confirm(`Pay the outstanding balance (shown as ${money(payment.outstanding)}) for ${payee} from ${payment.team}’s BRL balance? The server applies the current outstanding balance and team funding checks.`)) return;
+
+    setPaying(true);
+    setPaymentNotice(null);
+    try {
+      await careerAction("pay_obligation", { id: payment.payment_id });
+      setPaymentNotice({ text: `${payment.team} payment posted. Refreshing the audit.` });
+      setResult(null);
+      setError("");
+      setRequest(value => value + 1);
+    } catch (failure) {
+      setPaymentNotice({ error: true, text: failure.message || "Payment could not be confirmed. Refresh the audit before retrying." });
+    } finally {
+      setPaying(false);
+    }
+  }
+
   function exportPamphlet(budget) {
     const opened = openOwnerPamphlet(budget, payments.filter(payment => payment.team === budget.team));
     setExportError(opened ? "" : "Allow pop-ups for BRL and try exporting again.");
@@ -178,9 +202,10 @@ export default function AdminPaymentAudit() {
   return (
     <main>
       <div className="admin-page-intro"><h1>Payment Audit</h1><p>Review Season 2 payments, overdue obligations, and team cash projections.</p></div>
-      <button type="button" disabled={result === null && !error} onClick={() => { setResult(null); setError(""); setRequest(value => value + 1); }}>Refresh audit</button>
+      <button type="button" disabled={paying || (result === null && !error)} onClick={() => { setResult(null); setError(""); setRequest(value => value + 1); }}>Refresh audit</button>
+      {paymentNotice && <p role={paymentNotice.error ? "alert" : "status"}>{paymentNotice.text}</p>}
       {error ? <p role="alert">{error}</p> : result === null ? <p role="status">Loading payment audit…</p> : <>
-        <OverdueTeams budgets={budgets} payments={payments} onExport={exportPamphlet} />
+        <OverdueTeams budgets={budgets} payments={payments} onExport={exportPamphlet} onPay={payOverdue} paying={paying} />
         {exportError && <p role="alert">{exportError}</p>}
         <section className="payment-audit-report" aria-labelledby="payment-audit-report-heading">
         <h2 id="payment-audit-report-heading">Budget and payment records</h2>
