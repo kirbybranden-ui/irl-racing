@@ -7,12 +7,12 @@ export function canUseAdminRoute(access, path) {
   if (path === "/admin") return true;
   if (path === "/admin/race-recorder") return isFullAdmin(access) || access.roles?.includes("race_recorder") === true;
   if (["/admin/support"].includes(path)) return isSupportStaff(access);
-  if (["/admin/contracts", "/admin/funding", "/admin/appointments", "/admin/broadcasts", "/admin/manufacturer-leases"].includes(path)) return access.isSuperAdmin === true;
+  if (["/admin/contracts", "/admin/funding", "/admin/payment-audit", "/admin/appointments", "/admin/broadcasts", "/admin/manufacturer-leases"].includes(path)) return access.isSuperAdmin === true;
   return isFullAdmin(access);
 }
 export const ADMIN_WORKSPACES = [
   ["Admin home", "/admin"], ["Roles & permissions", "/admin/permissions"],
-  ["Funding center", "/admin/funding"], ["Manufacturer support", "/admin/support"],
+  ["Funding center", "/admin/funding"], ["Payment Audit", "/admin/payment-audit"], ["Manufacturer support", "/admin/support"],
   ["Number leases", "/admin/manufacturer-leases"], ["Staff appointments", "/admin/appointments"],
   ["Appeals administration", "/admin/appeals"], ["League broadcasts", "/admin/broadcasts"],
   ["Race recorder", "/admin/race-recorder"], ["Development requests", "/admin/development-requests"],
