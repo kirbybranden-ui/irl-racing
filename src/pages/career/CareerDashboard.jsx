@@ -1,3 +1,4 @@
+import OwnerTeamFunds from "../../components/career/OwnerTeamFunds";
 import useIsMobile from "../../mobile/useIsMobile";
 import "../../styles/careerPhone.css";
 import {careerWorkspaceData} from "../../lib/careerWorkspace";
@@ -369,6 +370,13 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
     {ownerWorkspace && financialLoading && <p role="status">Checking owner financial clearance…</p>}
     {ownerWorkspace && financialError && <p className="career-error" role="alert">Financial clearance check unavailable: {financialError}. The database will continue to enforce owner restrictions.</p>}
     <div className="career-workspace-links">{rawData.isSuperAdmin || (rawData.manufacturerRoles||[]).length ? <a href="/admin">Admin Portal ↗</a> : null}{ownerWorkspace ? <a href="/career">My Career ↗</a> : ["owner", "independent"].includes(me.kind) || data.isSuperAdmin ? <a href="/team-hq">Owner HQ ↗</a> : manufacturer ? <a href="/admin/support">Manufacturer staff ↗</a> : null}</div>
+    {ownerWorkspace && currentTab === "overview" && owned.map(team => (
+      <OwnerTeamFunds
+        key={team.id}
+        team={team}
+        available={data.balances?.find(balance => balance.kind === "team" && balance.subject === team.code)?.available}
+      />
+    ))}
     {ownerPhone ? (
       <OwnerPhoneTools tabs={tabs} currentTab={currentTab} onChange={changeTab} />
     ) : isPhone && !adminWorkspace ? (
