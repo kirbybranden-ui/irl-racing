@@ -5,7 +5,7 @@ import "../../styles/ownerTeamFunds.css";
 
 const transactionDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
 
-export default function OwnerTeamFunds({ team, available }) {
+export default function OwnerTeamFunds({ team, available, showTeamName = true }) {
   const [open, setOpen] = useState(false);
   const [activity, setActivity] = useState(null);
   const [error, setError] = useState(false);
@@ -49,8 +49,8 @@ export default function OwnerTeamFunds({ team, available }) {
       setOpen(expanded);
     }}>
       <summary>
-        <span className="owner-funds-team">{team.name}</span>
-        <span>Available balance</span>
+        {showTeamName && <span className="owner-funds-team">{team.name}</span>}
+        <span className="owner-funds-label">Available balance</span>
         <strong className="owner-funds-balance">{balance == null ? "Unavailable" : bankMoney(balance)}</strong>
         <span className="owner-funds-action">{open ? "Hide transactions" : "View transactions"} <span aria-hidden="true">{open ? "−" : "+"}</span></span>
       </summary>
