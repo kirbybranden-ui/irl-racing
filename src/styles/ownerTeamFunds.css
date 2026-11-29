@@ -84,3 +84,48 @@
 .owner-funds-credit {
   color: #17623d;
 }
+
+@media (max-width: 768px) {
+  .owner-phone-dashboard .owner-funds {
+    margin: 10px 0 14px;
+    border-color: #242831;
+    overflow: hidden;
+  }
+
+  .owner-phone-dashboard .owner-funds > summary {
+    gap: 4px;
+    padding: 14px 16px 10px;
+    background: #171a20;
+    color: #fff;
+  }
+
+  .owner-phone-dashboard .owner-funds > summary:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
+
+  .owner-phone-dashboard .owner-funds-team,
+  .owner-phone-dashboard .owner-funds-label {
+    color: #d5d9e1;
+    font-size: .875rem;
+  }
+
+  .owner-phone-dashboard .owner-funds-balance {
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .owner-phone-dashboard .owner-funds-action {
+    align-items: center;
+    margin-top: 6px;
+    min-height: 44px;
+    padding-top: 0;
+    border-color: #505560;
+    color: #fff;
+    font-size: .9rem;
+  }
+
+  .owner-phone-dashboard .owner-funds-history {
+    padding-top: 14px;
+  }
+}
