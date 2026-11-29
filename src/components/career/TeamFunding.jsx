@@ -26,10 +26,9 @@ export function DesignTerms({ terms: t }) {
 }
 export function BudgetCenter({ data, busy, run }) {
   const deadline = data.rules.loanDeadlineSeason === data.seasonId ? data.rules.loanDeadline : null;
-  return <><PayrollFunding data={data} busy={busy} run={run}/><details className="funding-details"><summary>Loan repayment deadline</summary>
+  return <PayrollFunding data={data} busy={busy} run={run}><details className="funding-details"><summary>Loan repayment deadline</summary>
     <form className="career-form career-card" onSubmit={e => {e.preventDefault();const f=new FormData(e.currentTarget);run("set_finance_deadline",{deadline:new Date(field(f,"deadline")).toISOString()});}}><h3>Regular-season loan deadline</h3><p>0% until this pre-Chase deadline. Unpaid principal receives one 10% charge; no compounding. The deadline locks after the first season loan is funded.</p><label>Pre-Chase repayment deadline (your local time)<input required name="deadline" type="datetime-local" /></label>{deadline && <p>Current deadline: {new Date(deadline).toLocaleString()}</p>}<button disabled={busy}>Save season deadline</button></form></details>
-    
-  </>;
+  </PayrollFunding>;
 }
 export function ManufacturerAppointments({data,busy,run}) {if(!data.isSuperAdmin)return null;return <section className="career-card"><h3>Manufacturer representatives</h3><p>Appointed members may issue offers and prepare proof for their manufacturer’s teams. They cannot handle their own team or approve or pay claims. Super admin retains payment control.</p><form className="career-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);run("appoint_manufacturer",{userId:field(f,"userId"),manufacturer:field(f,"manufacturer")});}}><label>Approved league member<select name="userId" required>{data.members.filter(m=>["approved","active"].includes(m.status)).map(m=><option key={m.user_id} value={m.user_id}>{m.gamertag}</option>)}</select></label><label>Manufacturer<select name="manufacturer"><option>Toyota</option><option>Ford</option><option>Chevrolet</option></select></label><button disabled={busy}>Appoint representative</button></form>{(data.representatives||[]).map(r=><p key={r.user_id+r.manufacturer}>{data.members.find(m=>m.user_id===r.user_id)?.gamertag} · {r.manufacturer} <button disabled={busy} onClick={()=>run("appoint_manufacturer",{userId:r.user_id,manufacturer:r.manufacturer,remove:true})}>Remove appointment</button></p>)}</section>;}
 function OfferFunding({data,busy,run}) {
