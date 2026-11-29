@@ -365,15 +365,18 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
   if (doc && !draft) return <div className="career">{notices}<ContractDocument contract={doc} me={me} isOwner={myApprovedTeams.some(t => t.id === doc.team_id)} isSuperAdmin={root} onBack={() => openContract(null)} onAction={run} onNegotiate={c => setDraft({ prior: c, adminDelegation: adminWorkspace && root })} busy={busy} numberChanges={data.numberChanges || []} /></div>;
   if (funding) return <div className="career">{notices}<FundingDocument agreement={funding} team={data.teams.find(t => t.id === funding.team_id)} me={me} owner={owned.some(t => t.id === funding.team_id)} busy={busy} onClose={() => openFunding(null)} onSign={signature => run("sign_funding", { id: funding.id, signature })} /></div>;
   const ownerPhone = isPhone && ownerWorkspace && !adminWorkspace;
+  const ownerPhoneOverview = ownerPhone && currentTab === "overview" && owned.length > 0;
+  const workspaceLinks = <div className="career-workspace-links">{rawData.isSuperAdmin || (rawData.manufacturerRoles||[]).length ? <a href="/admin">Admin Portal ↗</a> : null}{ownerWorkspace ? <a href="/career">My Career ↗</a> : ["owner", "independent"].includes(me.kind) || data.isSuperAdmin ? <a href="/team-hq">Owner HQ ↗</a> : manufacturer ? <a href="/admin/support">Manufacturer staff ↗</a> : null}</div>;
   return <main className={`career${themed ? " brl-team-themed" : ""}${!adminWorkspace ? " career-member-dashboard" : ""}${ownerPhone ? " owner-phone-dashboard" : ""}`} data-team-theme={themeTeamCode || undefined} style={themed ? theme.style : undefined}><div className="career-row"><div><div className="career-kicker">BRL / {adminWorkspace ? "League administration" : ownerWorkspace ? "Team management" : "Driver dashboard"}</div><h1>{adminWorkspace ? "League administration" : ownerWorkspace ? "Owner HQ" : "My Career"}</h1><p><strong>{me.gamertag}</strong> · <Badge value={me.status} /></p></div><div className="career-actions"><a href="/standings">League home ↗</a><button onClick={() => logoutOfLeague().then(() => window.location.assign("/login")).catch(e => setError(e.message))}>Log out</button></div></div>
     {themed && <section className="team-identity-strip" aria-label="Your team">{theme.logoUrl && <img src={theme.logoUrl} alt={`${themeTeam?.name || theme.fullName} logo`} />}<div><strong>{themeTeam?.name || theme.fullName || themeTeamCode}</strong><span>{!ownerPhone && (ownerWorkspace ? "Owner HQ · " : "Driver career · ")}{themeTeamCode}{themeTeam?.manufacturer ? ` · ${themeTeam.manufacturer}` : ""}</span></div></section>}
     {ownerWorkspace && financialLoading && <p role="status">Checking owner financial clearance…</p>}
     {ownerWorkspace && financialError && <p className="career-error" role="alert">Financial clearance check unavailable: {financialError}. The database will continue to enforce owner restrictions.</p>}
-    <div className="career-workspace-links">{rawData.isSuperAdmin || (rawData.manufacturerRoles||[]).length ? <a href="/admin">Admin Portal ↗</a> : null}{ownerWorkspace ? <a href="/career">My Career ↗</a> : ["owner", "independent"].includes(me.kind) || data.isSuperAdmin ? <a href="/team-hq">Owner HQ ↗</a> : manufacturer ? <a href="/admin/support">Manufacturer staff ↗</a> : null}</div>
+    {!ownerPhoneOverview && workspaceLinks}
     {ownerWorkspace && currentTab === "overview" && owned.map(team => (
       <OwnerTeamFunds
         key={team.id}
         team={team}
+        showTeamName={!ownerPhoneOverview || !themed || owned.length > 1 || team.code !== themeTeamCode}
         available={data.balances?.find(balance => balance.kind === "team" && balance.subject === team.code)?.available}
       />
     ))}
@@ -390,7 +393,9 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
       </nav>
     ) : (
       <nav className="career-nav" aria-label={adminWorkspace ? "League administration sections" : ownerWorkspace ? "Owner HQ sections" : "Career sections"}>{tabs.map(([key, label]) => <button key={key} aria-pressed={currentTab === key} onClick={() => changeTab(key)}>{label}</button>)}</nav>
-    )}{notices}
+    )}
+    {ownerPhoneOverview && workspaceLinks}
+    {notices}
     {ownerWorkspace && ["overview","leases","offers","payments"].includes(currentTab) && owned.map(t => ownerPhone ? (
       <details className="owner-phone-costs" key={t.id}>
         <summary>{owned.length > 1 ? `${t.code} · Team costs` : "Team costs"}</summary>
