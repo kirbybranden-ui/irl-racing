@@ -1,0 +1,86 @@
+.owner-funds {
+  margin: 16px 0;
+  border: 1px solid #d4d8de;
+  border-radius: 14px;
+  background: #fff;
+  color: #171a20;
+}
+
+.owner-funds > summary {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.owner-funds > summary::-webkit-details-marker {
+  display: none;
+}
+
+.owner-funds > summary:focus-visible {
+  outline: 2px solid #23598a;
+  outline-offset: 3px;
+  border-radius: inherit;
+}
+
+.owner-funds-team,
+.owner-funds time {
+  color: #515967;
+  font-size: .875rem;
+}
+
+.owner-funds-balance {
+  font-size: clamp(1.55rem, 6vw, 2.3rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.owner-funds-action {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  border-top: 1px solid #e3e6eb;
+  padding-top: 10px;
+  color: #23598a;
+  font-weight: 700;
+}
+
+.owner-funds-history {
+  padding: 0 16px 12px;
+}
+
+.owner-funds-history h2 {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+}
+
+.owner-funds-history ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.owner-funds-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #e3e6eb;
+  overflow-wrap: anywhere;
+}
+
+.owner-funds-history li:last-child {
+  border-bottom: 0;
+}
+
+.owner-funds-history time {
+  display: block;
+  margin-top: 3px;
+}
+
+.owner-funds-credit {
+  color: #17623d;
+}
