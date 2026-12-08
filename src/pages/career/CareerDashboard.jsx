@@ -89,7 +89,7 @@ function OwnerContracts({ data, owned, busy, onDraft, onOpen, onTerminate, rende
     <header className="owner-contract-header">
       <h2>Driver contracts</h2>
       <div className="owner-contract-actions">
-        {recruitingTeam && <button type="button" onClick={() => onDraft({ teamId: recruitingTeam.id, direct: true })}>Offer a seat to a free agent</button>}
+        {recruitingTeam && <button type="button" onClick={() => onDraft({ teamId: recruitingTeam.id, direct: true })}>Offer a seat to a driver</button>}
         {recruitingTeam && <button type="button" className="career-link-button owner-contract-secondary" onClick={() => onDraft({ teamId: recruitingTeam.id })}>Offer to an applicant</button>}
       </div>
     </header>
@@ -118,6 +118,21 @@ export function OfferForm({ draft, data, onSave, onClose, busy }) {
   const priorFranchise = (data.contracts || []).some(c =>
     c.driver_user === initialDriver && c.team_id === (draft.teamId || draft.prior?.team_id) && c.terms?.driverRole === "franchise");
   const [f, setF] = useState({ teamId: draft.teamId || draft.prior?.team_id || "", requestId: draft.requestId || "", directGamertag: "", number: initial.number || draft.number || "", driverRole: initial.driverRole || (initialChampion || priorFranchise ? "franchise" : "driver"), salary: initial.salary ?? (ownerPayroll ? 500000 : draft.independent ? 0 : ""), bonus: initial.bonus || 0, buyout: initial.buyout ?? (draft.independent || ownerPayroll ? 0 : ""), seasons: initial.seasons || 1, startsOn: initial.startsOn || dateToday(), endsOn: initial.endsOn || dateAfter(365), scheduleType: initial.scheduleType || "three", firstPayment: initial.schedule?.[0]?.due_at?.slice(0, 10) || dateToday(), paymentCount: initial.schedule?.length || 20, mediaRequirements: initial.mediaRequirements || "Complete all required pre-race and post-race interviews by league deadlines. Submit dated evidence to the owner for review. No separate interview bonus is earned.", manufacturerRequirements: initial.manufacturerRequirements || "Race the team-approved manufacturer and vehicle. Display required manufacturer branding and avoid competing manufacturer promotions without prior written approval.", sponsorRequirements: initial.sponsorRequirements || "Use the owner-approved sponsor scheme on the agreed race dates, retain required logo placement, and submit dated paint/promotion evidence. Conflicting sponsors require prior written approval. Specific sponsors and dates must be listed here before signing.", message: "" });
+  const [directory, setDirectory] = useState(null);
+  const [directoryError, setDirectoryError] = useState("");
+  useEffect(() => {
+    if (!direct) return;
+    let live = true;
+    supabase.rpc("brl_registered_driver_recruiting").then(({ data: drivers, error }) => {
+      if (!live) return;
+      if (error) setDirectoryError(error.message);
+      else setDirectory(drivers || []);
+    }).catch(error => {
+      if (live) setDirectoryError(error.message || "Could not load registered drivers.");
+    });
+    return () => { live = false; };
+  }, [direct]);
+  const recruitedDriver = directory?.find(driver => driver.gamertag === f.directGamertag);
   const [validationError, setValidationError] = useState("");
   const [overrideReason,setOverrideReason]=useState("");
   const [financialOverride,setFinancialOverride]=useState(false);
@@ -169,7 +184,7 @@ export function OfferForm({ draft, data, onSave, onClose, busy }) {
       if (!Number.isInteger(Number(f.seasons)) || Number(f.seasons)<1 || Number(f.seasons)>5) {showFailure("Contract length must be between 1 and 5 seasons.");return;}
     }
     if (f.endsOn <= f.startsOn) { showFailure("The contract end date must be after its effective date.");return; }
-    if (direct && (independent || !f.directGamertag.trim())) {showFailure("Choose a team and enter the driver’s exact registered gamertag.");return;}
+    if (direct && (independent || !recruitedDriver)) {showFailure("Choose a team and select a registered driver.");return;}
     if (!direct && !override && !independent && !ownerPayroll && !draft.prior && !f.requestId) {showFailure("Select an approved driver application before creating the offer.");return;}
     if (!ownerManagement && (!f.number || !numbers.some(n=>Number(n.number)===Number(f.number))) && !draft.prior) {showFailure("Select a currently available team-leased car number.");return;}
     let schedule;
@@ -178,7 +193,7 @@ export function OfferForm({ draft, data, onSave, onClose, busy }) {
     const request = { action: ownerPayroll ? "owner_payroll" : draft.adminDelegation ? (draft.prior ? "admin_counter_contract" : "admin_offer_contract") : draft.prior ? "counter_contract" : "offer_contract", payload: { id: draft.prior?.id, teamId: f.teamId, requestId: f.requestId, message: f.message, terms: { number: Number(f.number), driverRole: role, salary: independent && !ownerPayroll ? 0 : role === "owner" ? 500000 : Number(f.salary), bonus: independent || role === "owner" ? 0 : Number(f.bonus), buyout: independent || role === "owner" ? 0 : Number(f.buyout), seasons: Number(f.seasons), startsOn: f.startsOn, endsOn: f.endsOn, scheduleType: role === "owner" ? "lump" : f.scheduleType, schedule, mediaRequirements: f.mediaRequirements, manufacturerRequirements: f.manufacturerRequirements, sponsorRequirements: f.sponsorRequirements } } };
     if (direct) {
       delete request.payload.requestId;
-      request.payload.directGamertag = f.directGamertag.trim();
+      request.payload.directGamertag = recruitedDriver.gamertag;
     }
     if (override) { if (!overrideDriver || overrideReason.trim().length<10) {showFailure("Select a driver and record an override reason.");return;} request.action="admin_override_contract";request.payload={...request.payload,driverUser:overrideDriver,reason:overrideReason,financialOverride}; }
     submitLock.current = true;
@@ -192,8 +207,21 @@ export function OfferForm({ draft, data, onSave, onClose, busy }) {
     } catch(error) { showFailure(error?.message || "The contract could not be confirmed. Refresh your offers before retrying."); }
     finally { submitLock.current = false; }
   };
-  return <section className="career-compose"><div className="career-row"><h2>{draft.prior ? "Submit a new proposal" : independent ? "Independent ride agreement" : direct ? "Offer a seat to a free agent" : "Prepare a contract offer"}</h2><button type="button" onClick={onClose}>Cancel</button></div><p className="career-muted">Each proposal creates a separate version. Both parties must review and sign the same final version. Buyout cap: 1.5 × total base compensation.</p>{direct && <p className="career-muted">The offer appears in the driver’s My Contracts. Until the offer is resolved or expires, it reserves the selected seat and car number.</p>}<form className="career-form" noValidate onSubmit={submitOffer}>
-    {!draft.prior && <><label>Team<select required value={f.teamId} onChange={e => update("teamId", e.target.value)}><option value="">Choose team</option>{teams.filter(t => !direct || (t.owner_user === data.me.user_id && t.status === "approved" && t.tier !== "independent")).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>{direct && <label>Driver’s registered gamertag<input required maxLength={100} value={f.directGamertag} onChange={e => update("directGamertag", e.target.value)} /></label>}{override && <label>Registered driver<select required value={overrideDriver} onChange={e=>setOverrideDriver(e.target.value)}><option value="">Choose driver</option>{data.members.filter(m=>m.kind==="driver" && ["approved","active"].includes(m.status) && !data.contracts.some(c=>c.driver_user===m.user_id && (c.status==="active" || (["offered","partially_signed"].includes(c.status)&&new Date(c.expires_at)>new Date())))).map(m=><option key={m.user_id} value={m.user_id}>{m.gamertag}</option>)}</select></label>}{!direct && !override && !independent && !ownerPayroll && <label>Approved applicant<select required value={f.requestId} onChange={e => update("requestId", e.target.value)}><option value="">Choose approved seat request</option>{requests.map(r => <option key={r.id} value={r.id}>{data.members.find(m => m.user_id === r.driver_user)?.gamertag || r.driver_user}</option>)}</select></label>}</>}
+  return <section className="career-compose"><div className="career-row"><h2>{draft.prior ? "Submit a new proposal" : independent ? "Independent ride agreement" : direct ? "Offer a seat to a driver" : "Prepare a contract offer"}</h2><button type="button" onClick={onClose}>Cancel</button></div><p className="career-muted">Each proposal creates a separate version. Both parties must review and sign the same final version. Buyout cap: 1.5 × total base compensation.</p>{direct && <p className="career-muted">The offer appears in the driver’s My Contracts. Until the offer is resolved or expires, it reserves the selected seat and car number.</p>}<form className="career-form" noValidate onSubmit={submitOffer}>
+    {!draft.prior && <><label>Team<select required value={f.teamId} onChange={e => update("teamId", e.target.value)}><option value="">Choose team</option>{teams.filter(t => !direct || (t.owner_user === data.me.user_id && t.status === "approved" && t.tier !== "independent")).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>{direct && <>
+      <label>Registered driver
+        <select required disabled={!directory?.length} value={f.directGamertag} onChange={e => update("directGamertag", e.target.value)}>
+          <option value="">{directoryError ? "Driver list unavailable" : !directory ? "Loading registered drivers…" : directory.length ? "Select a driver" : "No eligible registered drivers"}</option>
+          {(directory || []).map(driver => <option key={driver.gamertag} value={driver.gamertag}>{driver.gamertag}</option>)}
+        </select>
+      </label>
+      {directoryError && <p role="alert" className="career-error">{directoryError}</p>}
+      {recruitedDriver && <p className="career-notice">
+        <strong>Current buyout </strong>
+        {recruitedDriver.buyout == null ? "No signed buyout on file" : money(recruitedDriver.buyout)}
+        {recruitedDriver.affiliation !== "free_agent" && <> · League approval and release from the current seat are required before activation.</>}
+      </p>}
+    </>}{override && <label>Registered driver<select required value={overrideDriver} onChange={e=>setOverrideDriver(e.target.value)}><option value="">Choose driver</option>{data.members.filter(m=>m.kind==="driver" && ["approved","active"].includes(m.status) && !data.contracts.some(c=>c.driver_user===m.user_id && (c.status==="active" || (["offered","partially_signed"].includes(c.status)&&new Date(c.expires_at)>new Date())))).map(m=><option key={m.user_id} value={m.user_id}>{m.gamertag}</option>)}</select></label>}{!direct && !override && !independent && !ownerPayroll && <label>Approved applicant<select required value={f.requestId} onChange={e => update("requestId", e.target.value)}><option value="">Choose approved seat request</option>{requests.map(r => <option key={r.id} value={r.id}>{data.members.find(m => m.user_id === r.driver_user)?.gamertag || r.driver_user}</option>)}</select></label>}</>}
     {!ownerManagement && <label>Assign a team-leased number<select required value={f.number} onChange={e => update("number", e.target.value)}><option value="">Choose number</option>{numbers.map(n => <option key={n.id} value={n.number}>#{n.number} — leased by this team</option>)}</select></label>}
     {(!independent || ownerPayroll) && <>
       {role !== "owner" && !champion && !existingFranchise && <label>Driver classification
@@ -451,7 +479,7 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
   const notices = <>{error && <p className="career-error" role="alert">{error}</p>}{status && <p className="career-status" role="status">{status}</p>}</>;
   if(adminWorkspace && !root && !manufacturer) return <main className="career"><h1>League administration</h1><p>Your account has no assigned access to this workspace.</p></main>;
   const doc = data.contracts.find(c => c.id === selected), funding = (ownerWorkspace || adminWorkspace) ? data.agreements.find(a => a.id === fundingDoc) : null;
-  if (doc && !draft) return <div className="career">{notices}<ContractDocument contract={doc} me={me} isOwner={myApprovedTeams.some(t => t.id === doc.team_id)} isSuperAdmin={root} onBack={() => openContract(null)} onAction={run} onNegotiate={c => setDraft({ prior: c, adminDelegation: adminWorkspace && root })} busy={busy} numberChanges={data.numberChanges || []} /></div>;
+  if (doc && !draft) return <div className="career">{notices}{doc.terms.directRecruiting && ["offered", "partially_signed"].includes(doc.status) && <p className="career-notice">If the driver currently has a seat, the league must approve the move and release that seat before this agreement can activate.</p>}<ContractDocument contract={doc} me={me} isOwner={myApprovedTeams.some(t => t.id === doc.team_id)} isSuperAdmin={root} onBack={() => openContract(null)} onAction={run} onNegotiate={c => setDraft({ prior: c, adminDelegation: adminWorkspace && root })} busy={busy} numberChanges={data.numberChanges || []} /></div>;
   if (funding) return <div className="career">{notices}<FundingDocument agreement={funding} team={data.teams.find(t => t.id === funding.team_id)} me={me} owner={owned.some(t => t.id === funding.team_id)} busy={busy} onClose={() => openFunding(null)} onSign={signature => run("sign_funding", { id: funding.id, signature })} /></div>;
   const ownerPhone = isPhone && ownerWorkspace && !adminWorkspace;
   const ownerPhoneOverview = ownerPhone && currentTab === "overview" && owned.length > 0;
