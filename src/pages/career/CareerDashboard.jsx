@@ -24,6 +24,7 @@ import { careerAction, careerRead, changeCareerPassword, makeCareerSchedule, mon
 import { logoutOfLeague } from "../../lib/leagueAuth";
 import ContractDocument, { FundingDocument, SignForm } from "../../components/career/ContractDocument";
 import "../../styles/career.css";
+import "../../styles/ownerContracts.css";
 const isAbaChampion = (gamertag, policyGamertag) => {
   const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   return ["abajack91"].some(name => name && normalize(gamertag) === normalize(name));
@@ -46,6 +47,65 @@ function Review({ onSubmit, options = [["approve", "Approve"], ["reject", "Rejec
   const [decision, setDecision] = useState(options[0][0]), [note, setNote] = useState(""), [verified, setVerified] = useState(false);
   return <form className="career-form career-review" onSubmit={e => { e.preventDefault();onSubmit({ decision, note, verified }); }}><label>Decision<select value={decision} onChange={e => setDecision(e.target.value)}>{options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label>Review / verification notes<textarea required minLength={5} value={note} onChange={e => setNote(e.target.value)} /></label>{verification && <label className="career-check"><input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} /><span>I verified the evidence and all terms required for this payment.</span></label>}<button disabled={busy}>Submit decision</button></form>;
 }
+function OwnerContracts({ data, owned, busy, onDraft, onOpen, onTerminate, renderCosts }) {
+  const liveOffers = new Set(["offered", "partially_signed"]);
+  const now = Date.now();
+  const current = [];
+  const history = [];
+  for (const contract of data.contracts) {
+    const expired = liveOffers.has(contract.status) && Date.parse(contract.expires_at) <= now;
+    const status = expired ? "expired" : contract.status;
+    const collection = status === "active" || liveOffers.has(status) ? current : history;
+    collection.push({ contract, status });
+  }
+  current.sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
+  const recruitingTeam = owned.find(team => team.tier !== "independent");
+  const payrollSeats = (data.ownerPayrollSeats || []).filter(seat =>
+    owned.some(team => team.id === seat.teamId) &&
+    !current.some(({ contract }) => contract.team_id === seat.teamId && contract.driver_user === data.me.user_id)
+  );
+
+  function contractRow({ contract, status }) {
+    const { terms } = contract;
+    const canTerminate = status === "active" && contract.kind === "driver" &&
+      contract.bank_contract_id && contract.driver_user !== data.me.user_id &&
+      terms.driverRole !== "owner" && owned.some(team => team.id === contract.team_id);
+
+    return <li key={contract.id} className="owner-contract-row">
+      <div className="owner-contract-identity">
+        {terms.number ? <span className="owner-contract-number">#{terms.number}</span> : null}
+        <div><h3>{terms.driverGamertag}</h3><span>{terms.driverRole === "owner" ? "Owner-driver" : terms.driverRole === "franchise" ? "Franchise driver" : "Driver"}{owned.length > 1 ? ` · ${terms.teamName}` : ""}</span></div>
+      </div>
+      <div className="owner-contract-pay"><strong>{money(terms.salary)}</strong><span>Base salary</span></div>
+      <div className="owner-contract-status"><Badge value={status} />{!liveOffers.has(status) && status !== "active" && <span>Version {contract.version}</span>}</div>
+      <div className="owner-contract-actions">
+        <button type="button" className="career-link-button owner-contract-secondary" onClick={() => onOpen(contract.id)}>Review contract</button>
+        {canTerminate && <button type="button" className="career-link-button owner-contract-danger" disabled={busy} onClick={() => onTerminate(contract)}>Terminate driver</button>}
+      </div>
+    </li>;
+  }
+
+  return <section className="owner-contracts" aria-label="Driver contracts">
+    <header className="owner-contract-header">
+      <h2>Driver contracts</h2>
+      <div className="owner-contract-actions">
+        {recruitingTeam && <button type="button" onClick={() => onDraft({ teamId: recruitingTeam.id, direct: true })}>Offer a seat to a free agent</button>}
+        {recruitingTeam && <button type="button" className="career-link-button owner-contract-secondary" onClick={() => onDraft({ teamId: recruitingTeam.id })}>Offer to an applicant</button>}
+      </div>
+    </header>
+    {payrollSeats.map(seat => <button key={seat.teamId} type="button" className="career-link-button owner-contract-secondary" onClick={() => onDraft({ teamId: seat.teamId, number: seat.number, management: seat.management, ownerPayroll: true })}>Prepare owner salary agreement{owned.length > 1 ? ` · ${owned.find(team => team.id === seat.teamId)?.name}` : ""}</button>)}
+    {current.length ? <ul className="owner-contract-list" aria-label="Active contracts and pending offers">{current.map(contractRow)}</ul> : <p className="owner-contract-empty">No active contracts or pending offers.</p>}
+    {history.length > 0 && <details className="owner-contract-details">
+      <summary>Contract history <span>{history.length}</span></summary>
+      <ul className="owner-contract-list">{history.map(contractRow)}</ul>
+    </details>}
+    {owned.map(team => <details key={team.id} className="owner-contract-details">
+      <summary>{owned.length > 1 ? `${team.code} team costs and funding` : "Team costs and funding"}</summary>
+      {renderCosts(team)}
+    </details>)}
+  </section>;
+}
+
 export function OfferForm({ draft, data, onSave, onClose, busy }) {
   const initial = draft.prior?.terms || {};
   const direct = draft.direct === true && !draft.prior;
@@ -425,7 +485,7 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
     )}
     {ownerPhoneOverview && workspaceLinks}
     {notices}
-    {ownerWorkspace && ["overview","leases","offers","payments"].includes(currentTab) && owned.map(t => ownerPhone ? (
+    {ownerWorkspace && ["overview","leases","payments"].includes(currentTab) && owned.map(t => ownerPhone ? (
       <details className="owner-phone-costs" key={t.id}>
         <summary>{owned.length > 1 ? `${t.code} · Team costs` : "Team costs"}</summary>
         <TeamCostBreakdown data={data} team={t} busy={busy} run={run} />
@@ -461,7 +521,10 @@ export default function CareerDashboard({ workspace = "driver", initialTab, seas
     {currentTab === "teams" && <><label>Find a team<input className="career-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Team name or manufacturer" /></label><div className="career-grid" style={{ marginTop: 20 }}>{data.teams.filter(t => t.status === "approved" && `${t.name} ${t.manufacturer}`.toLowerCase().includes(search.toLowerCase())).map(t => <section className="career-card" key={t.id}><div className="career-kicker">{t.manufacturer} / {t.tier}</div><h2>{t.name}</h2>{t.owner_profile?.logoDataUrl && <img className="team-market-logo" src={t.owner_profile.logoDataUrl} alt={`${t.name} logo`} />}<p>Owner: {t.owner_gamertag}</p>{t.owner_profile?.bio && <p>{t.owner_profile.bio}</p>}<p>{t.occupied}/{t.capacity} seats occupied · {t.reserved} reserved offers</p><Badge value={t.ready ? "approved" : "setup required"} /><p className="career-muted">{t.ready ? "Approved, funded and holds a paid seasonal lease." : "Applications open once funding and number agreements are established."}</p>{t.tier !== "independent" && <form className="career-form" onSubmit={async e => { e.preventDefault();const form = new FormData(e.currentTarget);await run("request_seat", { teamId: t.id, message: form.get("message") }); }}><label>Introduce yourself<textarea name="message" maxLength={2000} placeholder="Experience, availability, and what you want in a team" /></label><button type="submit" disabled={Boolean(seatRequestBlockReason(t))}>Request a seat</button>{seatRequestBlockReason(t) ? <p className="career-notice" role="status"><strong>Seat request unavailable:</strong> {seatRequestBlockReason(t)} <span className="career-muted">(Membership: {me.status}; team ready: {String(Boolean(t.ready))}; occupied: {t.occupied ?? 0}; reserved: {t.reserved ?? 0}; capacity: {t.capacity ?? 0}.)</span></p> : <p className="career-muted">You can submit a seat request. The league will verify eligibility when you submit.</p>}</form>}{t.tier === "independent" && <p>Independent team: super-admin approval only.</p>}</section>)}</div>{!data.teams.some(t => t.status === "approved") && <p className="career-empty">No approved teams yet. Check back after owner approvals.</p>}</>}
     {!ownerWorkspace && !adminWorkspace && currentTab === "requests" && <IndependentSeatRequests />}
     {currentTab === "requests" && <>{adminWorkspace && root && <AdminSeatAssignment data={data} busy={busy} onAssign={async payload => {const result = await run("admin_assign_seat", payload);if(result) await load();}} />}{data.requests.length === 0 && <p className="career-empty">No seat requests yet.</p>}{data.requests.map(r => <section className="career-card" key={r.id}><div className="career-row"><h2>{teamName(r.team_id)} · {memberName(r.driver_user)}</h2><Badge value={r.status} /></div><p>{r.message || "No introductory message."}</p>{r.review_note && <p>Owner response: {r.review_note}</p>}{(root || owned.some(t => t.id === r.team_id)) && r.status === "pending" && <Review busy={busy} onSubmit={values => run(root && adminWorkspace ? "admin_review_seat" : "review_seat", { id: r.id, ...values })} />}{(root || owned.some(t => t.id === r.team_id)) && r.status === "approved" && <button onClick={() => { changeTab("offers");setDraft({ teamId: r.team_id, requestId: r.id, adminDelegation: adminWorkspace && root }); }}>Prepare a contract</button>}{r.driver_user === me.user_id && r.status === "pending" && <button disabled={busy} onClick={() => run("withdraw_seat", { id: r.id })}>Withdraw request</button>}</section>)}</>}
-    {currentTab === "offers" && <>{ownerWorkspace && owned.some(t => t.tier !== "independent") && <button type="button" onClick={() => setDraft({ teamId: owned.find(t => t.tier !== "independent").id, direct: true })}>Offer a seat to a free agent</button>}{!ownerWorkspace && !adminWorkspace && myApprovedTeams.length > 0 && <p className="career-notice">Owner-driver agreements are tied to this same account. You never need to submit a seat request to yourself. Open your agreement to review and sign the owner and driver signature blocks.</p>}{adminWorkspace && root && <button onClick={()=>setDraft({teamId:"",adminOverride:true})}>Override & activate new contract</button>}{(owner || root) && <><button onClick={() => setDraft({ teamId: owner ? owned[0].id : "", adminDelegation: adminWorkspace && root })}>{root && adminWorkspace ? "Create offer for any team" : "Create contract offer"}</button>{(data.ownerPayrollSeats || []).filter(s=>owned.some(t=>t.id===s.teamId)).map(s=><button key={s.teamId} onClick={()=>setDraft({teamId:s.teamId,number:s.number,management:s.management,ownerPayroll:true})}>Review owner salary agreement · {data.teams.find(t=>t.id===s.teamId)?.name}</button>)}</>}<p className="career-muted">Compare compensation, requirements, manufacturer, term, and buyout. Select a document to review, negotiate, decline, or sign. Every revised proposal needs fresh signatures.</p><div className="career-offer-compare">{data.contracts.map(c => <section key={c.id} className="career-card"><div className="career-kicker">{c.terms.manufacturer} / #{c.terms.number}</div><h2>{c.terms.teamName}</h2><p>{c.terms.driverGamertag} · Version {c.version}</p><Badge value={new Date(c.expires_at) <= new Date() && ["offered", "partially_signed"].includes(c.status) ? "expired" : c.status} /><dl><dt>Base compensation</dt><dd>{money(c.terms.salary)}</dd><dt>Signing bonus / Buyout</dt><dd>{money(c.terms.bonus)} / {money(c.terms.buyout)}</dd><dt>Term</dt><dd>{c.terms.seasons} season(s) · {c.terms.startsOn} – {c.terms.endsOn}</dd></dl><p className="career-muted">{c.terms.note}</p><div className="career-actions"><button onClick={() => openContract(c.id)}>Review document & requirements</button>{c.status === "active" && c.kind === "driver" && c.bank_contract_id && c.driver_user !== me.user_id && c.terms.driverRole !== "owner" && owned.some(t => t.id === c.team_id) && <button type="button" disabled={busy} onClick={() => terminateDriver(c)}>Terminate Driver</button>}</div></section>)}</div>{!ownerWorkspace && !adminWorkspace && missingOwnerAgreements.map(t => <section className="career-card" key={`owner-agreement-${t.id}`}>
+    {ownerWorkspace && currentTab === "offers" && !draft && <OwnerContracts data={data} owned={owned} busy={busy}
+      onDraft={setDraft} onOpen={openContract} onTerminate={terminateDriver}
+      renderCosts={team => <TeamCostBreakdown data={data} team={team} busy={busy} run={run} />} />}
+    {!ownerWorkspace && currentTab === "offers" && <>{!ownerWorkspace && !adminWorkspace && myApprovedTeams.length > 0 && <p className="career-notice">Owner-driver agreements are tied to this same account. You never need to submit a seat request to yourself. Open your agreement to review and sign the owner and driver signature blocks.</p>}{adminWorkspace && root && <button onClick={()=>setDraft({teamId:"",adminOverride:true})}>Override & activate new contract</button>}{(owner || root) && <><button onClick={() => setDraft({ teamId: owner ? owned[0].id : "", adminDelegation: adminWorkspace && root })}>{root && adminWorkspace ? "Create offer for any team" : "Create contract offer"}</button>{(data.ownerPayrollSeats || []).filter(s=>owned.some(t=>t.id===s.teamId)).map(s=><button key={s.teamId} onClick={()=>setDraft({teamId:s.teamId,number:s.number,management:s.management,ownerPayroll:true})}>Review owner salary agreement · {data.teams.find(t=>t.id===s.teamId)?.name}</button>)}</>}<p className="career-muted">Compare compensation, requirements, manufacturer, term, and buyout. Select a document to review, negotiate, decline, or sign. Every revised proposal needs fresh signatures.</p><div className="career-offer-compare">{data.contracts.map(c => <section key={c.id} className="career-card"><div className="career-kicker">{c.terms.manufacturer} / #{c.terms.number}</div><h2>{c.terms.teamName}</h2><p>{c.terms.driverGamertag} · Version {c.version}</p><Badge value={new Date(c.expires_at) <= new Date() && ["offered", "partially_signed"].includes(c.status) ? "expired" : c.status} /><dl><dt>Base compensation</dt><dd>{money(c.terms.salary)}</dd><dt>Signing bonus / Buyout</dt><dd>{money(c.terms.bonus)} / {money(c.terms.buyout)}</dd><dt>Term</dt><dd>{c.terms.seasons} season(s) · {c.terms.startsOn} – {c.terms.endsOn}</dd></dl><p className="career-muted">{c.terms.note}</p><button type="button" onClick={() => openContract(c.id)}>Review document & requirements</button></section>)}</div>{!ownerWorkspace && !adminWorkspace && missingOwnerAgreements.map(t => <section className="career-card" key={`owner-agreement-${t.id}`}>
       <div className="career-kicker">Required owner-driver agreement</div>
       <h2>{t.name}</h2>
       <p>Your Season 2 owner-driver compensation is <strong>{money(500000)}</strong> base salary, with <strong>$0 signing bonus</strong> and <strong>$0 buyout</strong>. Your approved owner account does not need a seat application.</p>
