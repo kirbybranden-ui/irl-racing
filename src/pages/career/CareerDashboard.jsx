@@ -67,13 +67,23 @@ function OwnerContracts({ data, owned, busy, onDraft, onOpen, onTerminate, rende
 
   function contractRow({ contract, status }) {
     const { terms } = contract;
+    const activeLease = status === "active" && data.numbers.find(lease =>
+      lease.team_id === contract.team_id && lease.assigned_user === contract.driver_user &&
+      (lease.activeLease || lease.lease_status === "active")
+    );
+    const amendment = status === "active" && (data.numberChanges || [])
+      .filter(change => change.contract_id === contract.id && change.status === "approved")
+      .sort((a, b) => Date.parse(b.applied_at) - Date.parse(a.applied_at) || b.id.localeCompare(a.id))[0];
+    const rosterNumber = status === "active" && contract.driver_user === data.me.user_id
+      ? data.me.driverNumber : null;
+    const displayNumber = rosterNumber || activeLease?.number || amendment?.new_number || terms.number;
     const canTerminate = status === "active" && contract.kind === "driver" &&
       contract.bank_contract_id && contract.driver_user !== data.me.user_id &&
       terms.driverRole !== "owner" && owned.some(team => team.id === contract.team_id);
 
     return <li key={contract.id} className="owner-contract-row">
       <div className="owner-contract-identity">
-        {terms.number ? <span className="owner-contract-number">#{terms.number}</span> : null}
+        {displayNumber ? <span className="owner-contract-number">#{displayNumber}</span> : null}
         <div><h3>{terms.driverGamertag}</h3><span>{terms.driverRole === "owner" ? "Owner-driver" : terms.driverRole === "franchise" ? "Franchise driver" : "Driver"}{owned.length > 1 ? ` · ${terms.teamName}` : ""}</span></div>
       </div>
       <div className="owner-contract-pay"><strong>{money(terms.salary)}</strong><span>Base salary</span></div>
