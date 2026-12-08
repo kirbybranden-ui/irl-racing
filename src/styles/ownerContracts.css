@@ -1,0 +1,140 @@
+.owner-contracts {
+  display: grid;
+  gap: 16px;
+  margin-block: 24px;
+}
+
+.owner-contract-header,
+.owner-contract-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner-contract-header {
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.owner-contract-header h2,
+.owner-contract-row h3 {
+  margin: 0;
+}
+
+.owner-contract-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--brl-team-line, #ddd9d5);
+  border-radius: 10px;
+  background: var(--brl-team-surface, #fff);
+  color: var(--brl-team-text, #26232a);
+}
+
+.owner-contract-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, .75fr) minmax(0, .8fr) minmax(0, 1.7fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.owner-contract-row + .owner-contract-row {
+  border-top: 1px solid var(--brl-team-line, #ddd9d5);
+}
+
+.owner-contract-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.owner-contract-row h3 {
+  font-size: 1rem;
+}
+
+.owner-contract-number {
+  flex-shrink: 0;
+  min-width: 2.5rem;
+  padding: 6px;
+  border-radius: 6px;
+  text-align: center;
+  background: var(--brl-team-soft, #f3eef7);
+  color: #26232a;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.owner-contract-identity div > span,
+.owner-contract-pay > span,
+.owner-contract-status > span:not(.career-badge) {
+  display: block;
+  margin-top: 3px;
+  font-size: .78rem;
+  opacity: .75;
+}
+
+.owner-contract-row .owner-contract-actions {
+  justify-content: flex-end;
+}
+
+.career .owner-contracts button.owner-contract-secondary,
+.career .owner-contracts button.owner-contract-danger {
+  background: transparent;
+  padding: 7px 10px;
+  border: 1px solid currentColor !important;
+  margin: 0;
+  text-decoration: none;
+}
+
+.career .owner-contracts button.owner-contract-danger {
+  color: #a11d2e !important;
+  border-color: transparent !important;
+}
+
+.owner-contract-details {
+  border-top: 1px solid var(--brl-team-line, #ddd9d5);
+}
+
+.owner-contract-details summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.owner-contract-details summary span {
+  margin-inline-start: 6px;
+  opacity: .7;
+  font-variant-numeric: tabular-nums;
+}
+
+.owner-contract-empty {
+  margin: 0;
+  padding: 16px 0;
+}
+
+@media (max-width: 760px) {
+  .owner-contract-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+
+  .owner-contract-pay {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+
+  .owner-contract-row .owner-contract-actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 430px) {
+  .owner-contract-row .owner-contract-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
