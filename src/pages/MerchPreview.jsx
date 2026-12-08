@@ -4,7 +4,37 @@ import "./MerchPreview.css";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const money = cents => dollars.format(cents / 100);
-const fields = "id,name,description,price_cents,image_url";
+const fields = "id,name,description,price_cents,image_url,image_path";
+const imageBucket = "brl-merch-images";
+const imageTypes = ["image/jpeg", "image/png", "image/webp"];
+const imageSizeLimit = 5 * 1024 * 1024;
+
+function ProductImage({ product }) {
+  const [signedUrl, setSignedUrl] = useState(null);
+
+  useEffect(() => {
+    if (!product.image_path) return;
+    let current = true;
+    async function loadImage() {
+      try {
+        const { data } = await supabase.storage.from(imageBucket)
+          .createSignedUrl(product.image_path, 3600);
+        if (current) setSignedUrl(data?.signedUrl ?? null);
+      } catch {
+        if (current) setSignedUrl(null);
+      }
+    }
+    loadImage();
+    const timer = setInterval(loadImage, 55 * 60 * 1000);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [product.image_path]);
+
+  const src = product.image_path ? signedUrl : product.image_url;
+  return src ? <img src={src} alt={product.name} loading="lazy" referrerPolicy="no-referrer" /> : null;
+}
 
 export default function MerchPreview() {
   const [access, setAccess] = useState("checking");
@@ -46,9 +76,10 @@ export default function MerchPreview() {
     if (saving) return;
     const form = new FormData(event.currentTarget);
     const price = Number(form.get("price"));
-    const imageUrl = String(form.get("image")).trim();
-    if (imageUrl && !imageUrl.startsWith("https://")) {
-      setError("Use an HTTPS image URL.");
+    const image = form.get("image");
+    const hasImage = image instanceof File && image.size > 0;
+    if (hasImage && (!imageTypes.includes(image.type) || image.size > imageSizeLimit)) {
+      setError("Choose a JPG, PNG, or WebP image up to 5 MB.");
       return;
     }
 
@@ -56,11 +87,20 @@ export default function MerchPreview() {
       name: String(form.get("name")).trim(),
       description: String(form.get("description")).trim(),
       price_cents: Math.round(price * 100),
-      image_url: imageUrl || null,
     };
     setSaving(true);
     setError("");
     try {
+      if (hasImage) {
+        const extension = image.type.split("/")[1];
+        const path = `${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage.from(imageBucket)
+          .upload(path, image, { contentType: image.type });
+        if (uploadError) throw uploadError;
+        values.image_path = path;
+        values.image_url = null;
+      }
+
       const table = supabase.from("brl_merch_products");
       const write = editing.id ? table.update(values).eq("id", editing.id) : table.insert(values);
       const { data, error: saveError } = await write.select(fields).single();
@@ -91,13 +131,15 @@ export default function MerchPreview() {
       <label>Product name<input name="name" autoFocus required maxLength={100} defaultValue={editing.name} /></label>
       <label>Price (USD)<input name="price" required type="number" min=".01" max="999999.99" step=".01" defaultValue={editing.price_cents == null ? "" : editing.price_cents / 100} /></label>
       <label>Description<textarea name="description" maxLength={1000} defaultValue={editing.description} /></label>
-      <label>Image URL<input name="image" type="url" maxLength={2000} defaultValue={editing.image_url || ""} /></label>
+      <label>{editing.image_path || editing.image_url ? "Replace product image" : "Upload product image"}
+        <input name="image" type="file" accept={imageTypes.join(",")} disabled={saving} />
+      </label>
       <div className="merch-actions"><button disabled={saving}>{saving ? "Saving…" : "Save product"}</button><button type="button" className="merch-secondary" disabled={saving} onClick={() => { setEditing(null); setError(""); }}>Cancel</button></div>
     </form>}
     <div className="merch-layout">
       <section aria-label="Products">
         {products.length ? <div className="merch-products">{products.map(product => <article key={product.id} className="merch-product">
-          {product.image_url && <img src={product.image_url} alt={product.name} loading="lazy" referrerPolicy="no-referrer" />}
+          <ProductImage key={product.image_path || product.image_url || "no-image"} product={product} />
           <div className="merch-product-info">
             <h2>{product.name}</h2>
             {product.description && <p>{product.description}</p>}
