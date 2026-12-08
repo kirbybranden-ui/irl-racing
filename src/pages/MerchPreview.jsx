@@ -1,0 +1,127 @@
+import React, { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import "./MerchPreview.css";
+
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const money = cents => dollars.format(cents / 100);
+const fields = "id,name,description,price_cents,image_url";
+
+export default function MerchPreview() {
+  const [access, setAccess] = useState("checking");
+  const [products, setProducts] = useState([]);
+  const [cart, setCart] = useState({});
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    async function load() {
+      const { data: allowed, error: permissionError } = await supabase.rpc("brl_can_preview_merch");
+      if (!current) return;
+      if (permissionError || allowed !== true) {
+        setAccess("unavailable");
+        return;
+      }
+      const { data, error: catalogError } = await supabase.from("brl_merch_products")
+        .select(fields).order("created_at");
+      if (!current) return;
+      if (catalogError) setError(catalogError.message);
+      else setProducts(data);
+      setAccess("allowed");
+    }
+    load().catch(() => { if (current) setAccess("unavailable"); });
+    return () => { current = false; };
+  }, []);
+
+  const inCart = products.filter(product => cart[product.id] > 0);
+  const total = inCart.reduce((sum, product) => sum + product.price_cents * cart[product.id], 0);
+
+  function updateQuantity(id, change) {
+    setCart(previous => ({ ...previous, [id]: Math.max(0, Math.min(99, (previous[id] || 0) + change)) }));
+  }
+
+  async function saveProduct(event) {
+    event.preventDefault();
+    if (saving) return;
+    const form = new FormData(event.currentTarget);
+    const price = Number(form.get("price"));
+    const imageUrl = String(form.get("image")).trim();
+    if (imageUrl && !imageUrl.startsWith("https://")) {
+      setError("Use an HTTPS image URL.");
+      return;
+    }
+
+    const values = {
+      name: String(form.get("name")).trim(),
+      description: String(form.get("description")).trim(),
+      price_cents: Math.round(price * 100),
+      image_url: imageUrl || null,
+    };
+    setSaving(true);
+    setError("");
+    try {
+      const table = supabase.from("brl_merch_products");
+      const write = editing.id ? table.update(values).eq("id", editing.id) : table.insert(values);
+      const { data, error: saveError } = await write.select(fields).single();
+      if (saveError) throw saveError;
+      setProducts(previous => editing.id
+        ? previous.map(product => product.id === data.id ? data : product)
+        : [...previous, data]);
+      setEditing(null);
+    } catch (failure) {
+      setError(failure.message || "The product could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (access === "checking") return <main className="merch-preview"><p role="status">Checking access…</p></main>;
+  if (access !== "allowed") return <main className="merch-preview"><h1>Page unavailable</h1><a href="/standings">Return to standings</a></main>;
+
+  return <main className="merch-preview">
+    <a className="merch-back" href="/standings">← League home</a>
+    <header className="merch-header">
+      <div><p>BRL · Private preview</p><h1>League merch</h1></div>
+      <button type="button" onClick={() => { setError(""); setEditing({}); }} disabled={saving}>Add product</button>
+    </header>
+    {error && <p role="alert">{error}</p>}
+    {editing && <form key={editing.id || "new"} className="merch-editor" onSubmit={saveProduct}>
+      <h2>{editing.id ? "Edit product" : "Add product"}</h2>
+      <label>Product name<input name="name" autoFocus required maxLength={100} defaultValue={editing.name} /></label>
+      <label>Price (USD)<input name="price" required type="number" min=".01" max="999999.99" step=".01" defaultValue={editing.price_cents == null ? "" : editing.price_cents / 100} /></label>
+      <label>Description<textarea name="description" maxLength={1000} defaultValue={editing.description} /></label>
+      <label>Image URL<input name="image" type="url" maxLength={2000} defaultValue={editing.image_url || ""} /></label>
+      <div className="merch-actions"><button disabled={saving}>{saving ? "Saving…" : "Save product"}</button><button type="button" className="merch-secondary" disabled={saving} onClick={() => { setEditing(null); setError(""); }}>Cancel</button></div>
+    </form>}
+    <div className="merch-layout">
+      <section aria-label="Products">
+        {products.length ? <div className="merch-products">{products.map(product => <article key={product.id} className="merch-product">
+          {product.image_url && <img src={product.image_url} alt={product.name} loading="lazy" referrerPolicy="no-referrer" />}
+          <div className="merch-product-info">
+            <h2>{product.name}</h2>
+            {product.description && <p>{product.description}</p>}
+            <strong>{money(product.price_cents)}</strong>
+            <div className="merch-actions">
+              <button type="button" onClick={() => updateQuantity(product.id, 1)} disabled={cart[product.id] >= 99}>Add to cart</button>
+              <button type="button" className="merch-secondary" onClick={() => { setError(""); setEditing(product); }} disabled={saving}>Edit</button>
+            </div>
+          </div>
+        </article>)}</div> : <p className="merch-empty">Add your first product to preview the storefront.</p>}
+      </section>
+      <aside className="merch-cart" aria-label="Preview cart">
+        <h2>Preview cart</h2>
+        {inCart.length ? <ul>{inCart.map(product => <li key={product.id}>
+          <strong>{product.name}</strong>
+          <div className="merch-quantity">
+            <button type="button" className="merch-secondary" aria-label={`Remove one ${product.name}`} onClick={() => updateQuantity(product.id, -1)}>−</button>
+            <output>{cart[product.id]}</output>
+            <button type="button" className="merch-secondary" aria-label={`Add one ${product.name}`} onClick={() => updateQuantity(product.id, 1)} disabled={cart[product.id] >= 99}>+</button>
+          </div>
+        </li>)}</ul> : <p>Your cart is empty.</p>}
+        <div className="merch-total"><span>Subtotal</span><strong>{money(total)}</strong></div>
+        <p className="merch-checkout-note">Checkout is disabled during development.</p>
+      </aside>
+    </div>
+  </main>;
+}
