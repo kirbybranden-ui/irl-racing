@@ -48,6 +48,9 @@ export default function MerchPreview() {
   const checkoutResult = new URLSearchParams(window.location.search).get("checkout");
   const [access, setAccess] = useState("checking");
   const [products, setProducts] = useState([]);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("featured");
+  const [cartMessage, setCartMessage] = useState("");
   const [cart, setCart] = useState(() => {
     if (new URLSearchParams(window.location.search).get("checkout") === "complete") return {};
     try {
@@ -99,6 +102,12 @@ export default function MerchPreview() {
   }, [access, cart]);
 
   const inCart = products.filter(product => cart[product.id] > 0);
+  const itemCount = inCart.reduce((count, product) => count + cart[product.id], 0);
+  const query = search.trim().toLowerCase();
+  const visibleProducts = products.filter(product =>
+    `${product.name} ${product.description || ""}`.toLowerCase().includes(query));
+  if (sort === "price-low") visibleProducts.sort((a, b) => a.price_cents - b.price_cents);
+  if (sort === "price-high") visibleProducts.sort((a, b) => b.price_cents - a.price_cents);
   const total = inCart.reduce((sum, product) => sum + product.price_cents * cart[product.id], 0);
 
   function updateQuantity(id, change) {
@@ -179,14 +188,30 @@ export default function MerchPreview() {
   if (!admin && access !== "shopper") return <main className="merch-preview"><h1>Page unavailable</h1><a href="/standings">Return to standings</a></main>;
 
   return <main className="merch-preview">
-    <a className="merch-back" href="/standings">← League home</a>
     <header className="merch-header">
-      <div><p>Budweiser Racing League</p><h1>League merch</h1></div>
-      {admin && <button type="button" onClick={() => { setError(""); setEditing({}); }} disabled={saving}>Add product</button>}
+      <div className="merch-wrap merch-header-inner">
+        <a className="merch-brand" href="/standings" aria-label="Budweiser Racing League home">
+          <span className="merch-brand-mark" aria-hidden="true">BRL</span>
+          <span>Budweiser Racing League</span>
+        </a>
+        {admin
+          ? <button type="button" onClick={() => { setError(""); setEditing({}); }} disabled={saving}>Add product</button>
+          : <button className="merch-cart-link" type="button" onClick={() => {
+            document.getElementById("merch-cart")?.focus();
+          }}>Cart <span>{itemCount}</span></button>}
+      </div>
     </header>
-    {checkoutResult === "complete" && <p role="status">Check your email for payment confirmation from Stripe.</p>}
-    {checkoutResult === "cancelled" && <p role="status">Checkout was cancelled.</p>}
-    {error && <p role="alert">{error}</p>}
+    <section className="merch-hero" aria-labelledby="merch-title">
+      <div className="merch-wrap merch-hero-inner">
+        <h1 id="merch-title">League merch</h1>
+        {!admin && <button type="button" onClick={() => document.getElementById("merch-catalog")?.focus()}>Shop the collection <span aria-hidden="true">↓</span></button>}
+      </div>
+    </section>
+    <div className="merch-wrap merch-content">
+    {checkoutResult === "complete" && <p className="merch-notice" role="status">Check your email for payment confirmation from Stripe.</p>}
+    {checkoutResult === "cancelled" && <p className="merch-notice" role="status">Checkout was cancelled.</p>}
+    {error && <p className="merch-notice" role="alert">{error}</p>}
+    <span className="merch-sr-only" role="status">{cartMessage}</span>
     {editing && <form key={editing.id || "new"} className="merch-editor" onSubmit={saveProduct}>
       <h2>{editing.id ? "Edit product" : "Add product"}</h2>
       <label>Product name<input name="name" autoFocus required maxLength={100} defaultValue={editing.name} /></label>
@@ -199,22 +224,46 @@ export default function MerchPreview() {
       <div className="merch-actions"><button disabled={saving}>{saving ? "Saving…" : "Save product"}</button><button type="button" className="merch-secondary" disabled={saving} onClick={() => { setEditing(null); setError(""); }}>Cancel</button></div>
     </form>}
     <div className={admin ? "merch-layout merch-admin-layout" : "merch-layout"}>
-      <section aria-label="Products">
-        {products.length ? <div className="merch-products">{products.map(product => <article key={product.id} className="merch-product">
-          <ProductImage key={product.image_path || product.image_url || "no-image"} product={product} />
+      <section id="merch-catalog" tabIndex={-1} aria-labelledby="merch-catalog-title">
+        <div className="merch-catalog-header">
+          <div><h2 id="merch-catalog-title">All products</h2>
+            <p>{visibleProducts.length} {visibleProducts.length === 1 ? "product" : "products"}</p></div>
+          <div className="merch-filters">
+            <label><span className="merch-sr-only">Search products</span>
+              <input type="search" placeholder="Search products" value={search} onChange={event => setSearch(event.target.value)} />
+            </label>
+            <label><span className="merch-sr-only">Sort products</span>
+              <select value={sort} onChange={event => setSort(event.target.value)}>
+                <option value="featured">Default order</option>
+                <option value="price-low">Price: low to high</option>
+                <option value="price-high">Price: high to low</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        {visibleProducts.length ? <div className="merch-products">{visibleProducts.map(product => <article key={product.id} className="merch-product">
+          <div className="merch-product-media">
+            <ProductImage key={product.image_path || product.image_url || "no-image"} product={product} />
+          </div>
           <div className="merch-product-info">
             <h2>{product.name}</h2>
-            {product.description && <p>{product.description}</p>}
-            <strong>{money(product.price_cents)}</strong>
+            <strong className="merch-price">{money(product.price_cents)}</strong>
+            {product.description && <details className="merch-product-details">
+              <summary>Product details</summary>
+              <p>{product.description}</p>
+            </details>}
             {admin && !product.published && <p>Unpublished</p>}
             <div className="merch-actions">
-              {!admin && <button type="button" onClick={() => updateQuantity(product.id, 1)} disabled={checkoutPending || cart[product.id] >= 99}>Add to cart</button>}
+              {!admin && <button type="button" onClick={() => {
+                updateQuantity(product.id, 1);
+                setCartMessage(`${product.name} added. ${itemCount + 1} in cart.`);
+              }} disabled={checkoutPending || cart[product.id] >= 99}>Add to cart</button>}
               {admin && <button type="button" className="merch-secondary" onClick={() => { setError(""); setEditing(product); }} disabled={saving}>Edit</button>}
             </div>
           </div>
-        </article>)}</div> : <p className="merch-empty">{admin ? "Add your first product." : "Products will appear here when available."}</p>}
+        </article>)}</div> : <p className="merch-empty">{query ? "No products match your search." : admin ? "Add your first product." : "Products will appear here when available."}</p>}
       </section>
-      {!admin && <aside className="merch-cart" aria-label="Shopping cart">
+      {!admin && <aside id="merch-cart" tabIndex={-1} className="merch-cart" aria-label="Shopping cart">
         <h2>Your cart</h2>
         {inCart.length ? <ul>{inCart.map(product => <li key={product.id}>
           <strong>{product.name}</strong>
@@ -227,11 +276,13 @@ export default function MerchPreview() {
         <div className="merch-total"><span>Subtotal</span><strong>{money(total)}</strong></div>
         {inCart.length > 0 && <>
           <div className="merch-total"><span>U.S. shipping</span><strong>{money(shipping)}</strong></div>
+          <div className="merch-total merch-cart-grand"><span>Total</span><strong>{money(total + shipping)}</strong></div>
           <button type="button" onClick={startCheckout} disabled={checkoutPending}>
             {checkoutPending ? "Opening checkout…" : "Checkout with Stripe"}
           </button>
         </>}
       </aside>}
+    </div>
     </div>
   </main>;
 }
