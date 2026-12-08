@@ -4,7 +4,7 @@ import "./MerchPreview.css";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const money = cents => dollars.format(cents / 100);
-const fields = "id,name,description,price_cents,image_url,image_path";
+const fields = "id,name,description,price_cents,image_url,image_path,published";
 const imageBucket = "brl-merch-images";
 const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 const imageSizeLimit = 5 * 1024 * 1024;
@@ -37,9 +37,25 @@ function ProductImage({ product }) {
 }
 
 export default function MerchPreview() {
+  const [invite] = useState(() => {
+    const key = new URLSearchParams(window.location.hash.slice(1)).get("key");
+    if (key) sessionStorage.setItem("brl-merch-link", key);
+    return key || sessionStorage.getItem("brl-merch-link");
+  });
+  const [shipping, setShipping] = useState(0);
+  const [checkoutPending, setCheckoutPending] = useState(false);
+  const checkoutRequest = React.useRef(null);
+  const checkoutResult = new URLSearchParams(window.location.search).get("checkout");
   const [access, setAccess] = useState("checking");
   const [products, setProducts] = useState([]);
-  const [cart, setCart] = useState({});
+  const [cart, setCart] = useState(() => {
+    if (new URLSearchParams(window.location.search).get("checkout") === "complete") return {};
+    try {
+      return JSON.parse(sessionStorage.getItem("brl-merch-cart") || "{}");
+    } catch {
+      return {};
+    }
+  });
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -50,7 +66,21 @@ export default function MerchPreview() {
       const { data: allowed, error: permissionError } = await supabase.rpc("brl_can_preview_merch");
       if (!current) return;
       if (permissionError || allowed !== true) {
-        setAccess("unavailable");
+        if (!invite) {
+          setAccess("unavailable");
+          return;
+        }
+        const { data: store, error: storeError } = await supabase.functions.invoke("brl-merch-store", {
+          body: { action: "catalog", key: invite },
+        });
+        if (!current) return;
+        if (storeError) {
+          setAccess("unavailable");
+          return;
+        }
+        setProducts(store.products);
+        setShipping(store.shipping_cents);
+        setAccess("shopper");
         return;
       }
       const { data, error: catalogError } = await supabase.from("brl_merch_products")
@@ -62,12 +92,17 @@ export default function MerchPreview() {
     }
     load().catch(() => { if (current) setAccess("unavailable"); });
     return () => { current = false; };
-  }, []);
+  }, [invite]);
+
+  useEffect(() => {
+    if (access === "shopper") sessionStorage.setItem("brl-merch-cart", JSON.stringify(cart));
+  }, [access, cart]);
 
   const inCart = products.filter(product => cart[product.id] > 0);
   const total = inCart.reduce((sum, product) => sum + product.price_cents * cart[product.id], 0);
 
   function updateQuantity(id, change) {
+    checkoutRequest.current = null;
     setCart(previous => ({ ...previous, [id]: Math.max(0, Math.min(99, (previous[id] || 0) + change)) }));
   }
 
@@ -87,6 +122,7 @@ export default function MerchPreview() {
       name: String(form.get("name")).trim(),
       description: String(form.get("description")).trim(),
       price_cents: Math.round(price * 100),
+      published: form.get("published") === "on",
     };
     setSaving(true);
     setError("");
@@ -116,15 +152,40 @@ export default function MerchPreview() {
     }
   }
 
+  async function startCheckout() {
+    if (checkoutPending || !inCart.length) return;
+    setCheckoutPending(true);
+    setError("");
+    checkoutRequest.current ||= crypto.randomUUID();
+    try {
+      const { data, error: checkoutError } = await supabase.functions.invoke("brl-merch-store", {
+        body: {
+          action: "checkout",
+          key: invite,
+          request_id: checkoutRequest.current,
+          items: inCart.map(({ id }) => ({ id, quantity: cart[id] })),
+        },
+      });
+      if (checkoutError || !data?.url) throw new Error("Could not start checkout. Please try again.");
+      window.location.assign(data.url);
+    } catch (failure) {
+      setError(failure.message);
+      setCheckoutPending(false);
+    }
+  }
+
   if (access === "checking") return <main className="merch-preview"><p role="status">Checking access…</p></main>;
-  if (access !== "allowed") return <main className="merch-preview"><h1>Page unavailable</h1><a href="/standings">Return to standings</a></main>;
+  const admin = access === "allowed";
+  if (!admin && access !== "shopper") return <main className="merch-preview"><h1>Page unavailable</h1><a href="/standings">Return to standings</a></main>;
 
   return <main className="merch-preview">
     <a className="merch-back" href="/standings">← League home</a>
     <header className="merch-header">
-      <div><p>BRL · Private preview</p><h1>League merch</h1></div>
-      <button type="button" onClick={() => { setError(""); setEditing({}); }} disabled={saving}>Add product</button>
+      <div><p>Budweiser Racing League</p><h1>League merch</h1></div>
+      {admin && <button type="button" onClick={() => { setError(""); setEditing({}); }} disabled={saving}>Add product</button>}
     </header>
+    {checkoutResult === "complete" && <p role="status">Check your email for payment confirmation from Stripe.</p>}
+    {checkoutResult === "cancelled" && <p role="status">Checkout was cancelled.</p>}
     {error && <p role="alert">{error}</p>}
     {editing && <form key={editing.id || "new"} className="merch-editor" onSubmit={saveProduct}>
       <h2>{editing.id ? "Edit product" : "Add product"}</h2>
@@ -134,9 +195,10 @@ export default function MerchPreview() {
       <label>{editing.image_path || editing.image_url ? "Replace product image" : "Upload product image"}
         <input name="image" type="file" accept={imageTypes.join(",")} disabled={saving} />
       </label>
+      <label><span><input name="published" type="checkbox" defaultChecked={editing.published ?? false} /> Visible to shoppers</span></label>
       <div className="merch-actions"><button disabled={saving}>{saving ? "Saving…" : "Save product"}</button><button type="button" className="merch-secondary" disabled={saving} onClick={() => { setEditing(null); setError(""); }}>Cancel</button></div>
     </form>}
-    <div className="merch-layout">
+    <div className={admin ? "merch-layout merch-admin-layout" : "merch-layout"}>
       <section aria-label="Products">
         {products.length ? <div className="merch-products">{products.map(product => <article key={product.id} className="merch-product">
           <ProductImage key={product.image_path || product.image_url || "no-image"} product={product} />
@@ -144,26 +206,32 @@ export default function MerchPreview() {
             <h2>{product.name}</h2>
             {product.description && <p>{product.description}</p>}
             <strong>{money(product.price_cents)}</strong>
+            {admin && !product.published && <p>Unpublished</p>}
             <div className="merch-actions">
-              <button type="button" onClick={() => updateQuantity(product.id, 1)} disabled={cart[product.id] >= 99}>Add to cart</button>
-              <button type="button" className="merch-secondary" onClick={() => { setError(""); setEditing(product); }} disabled={saving}>Edit</button>
+              {!admin && <button type="button" onClick={() => updateQuantity(product.id, 1)} disabled={checkoutPending || cart[product.id] >= 99}>Add to cart</button>}
+              {admin && <button type="button" className="merch-secondary" onClick={() => { setError(""); setEditing(product); }} disabled={saving}>Edit</button>}
             </div>
           </div>
-        </article>)}</div> : <p className="merch-empty">Add your first product to preview the storefront.</p>}
+        </article>)}</div> : <p className="merch-empty">{admin ? "Add your first product." : "Products will appear here when available."}</p>}
       </section>
-      <aside className="merch-cart" aria-label="Preview cart">
-        <h2>Preview cart</h2>
+      {!admin && <aside className="merch-cart" aria-label="Shopping cart">
+        <h2>Your cart</h2>
         {inCart.length ? <ul>{inCart.map(product => <li key={product.id}>
           <strong>{product.name}</strong>
           <div className="merch-quantity">
-            <button type="button" className="merch-secondary" aria-label={`Remove one ${product.name}`} onClick={() => updateQuantity(product.id, -1)}>−</button>
+            <button type="button" className="merch-secondary" disabled={checkoutPending} aria-label={`Remove one ${product.name}`} onClick={() => updateQuantity(product.id, -1)}>−</button>
             <output>{cart[product.id]}</output>
-            <button type="button" className="merch-secondary" aria-label={`Add one ${product.name}`} onClick={() => updateQuantity(product.id, 1)} disabled={cart[product.id] >= 99}>+</button>
+            <button type="button" className="merch-secondary" aria-label={`Add one ${product.name}`} onClick={() => updateQuantity(product.id, 1)} disabled={checkoutPending || cart[product.id] >= 99}>+</button>
           </div>
         </li>)}</ul> : <p>Your cart is empty.</p>}
         <div className="merch-total"><span>Subtotal</span><strong>{money(total)}</strong></div>
-        <p className="merch-checkout-note">Checkout is disabled during development.</p>
-      </aside>
+        {inCart.length > 0 && <>
+          <div className="merch-total"><span>U.S. shipping</span><strong>{money(shipping)}</strong></div>
+          <button type="button" onClick={startCheckout} disabled={checkoutPending}>
+            {checkoutPending ? "Opening checkout…" : "Checkout with Stripe"}
+          </button>
+        </>}
+      </aside>}
     </div>
   </main>;
 }
