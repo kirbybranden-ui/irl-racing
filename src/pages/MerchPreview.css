@@ -1,0 +1,46 @@
+.merch-preview {
+  color: #202020;
+  background: #f6f4ef;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: clamp(18px, 5vw, 72px) max(5vw, calc((100vw - 1200px) / 2));
+  font-family: inherit;
+}
+.merch-back { color: #38352e; }
+.merch-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 28px 0;
+  padding: 0 0 24px;
+  border-bottom: 3px solid #a62223;
+}
+.merch-header p { margin: 0 0 6px; color: #8d2224; font-weight: 700; }
+.merch-header h1 { margin: 0; font-size: clamp(2.3rem, 7vw, 4.8rem); line-height: 1; }
+.merch-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(225px, 300px); gap: 20px; }
+.merch-products { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.merch-product, .merch-cart, .merch-editor, .merch-empty {
+  background: #fff;
+  border: 1px solid #ddd9cf;
+  border-radius: 10px;
+}
+.merch-cart, .merch-editor, .merch-empty, .merch-product-info { padding: 18px; }
+.merch-product img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #edeae2; border-radius: 9px 9px 0 0; }
+.merch-cart { align-self: start; }
+.merch-cart h2, .merch-product h2, .merch-editor h2 { margin: 0 0 12px; font-size: 1.2rem; }
+.merch-cart ul { list-style: none; margin: 0; padding: 0; }
+.merch-cart li, .merch-total { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #ddd9cf; padding: 12px 0; }
+.merch-cart li > strong { overflow-wrap: anywhere; }
+.merch-checkout-note { font-size: .875rem; color: #595650; margin: 0; }
+.merch-actions, .merch-quantity { display: flex; align-items: center; gap: 8px; }
+.merch-actions { flex-wrap: wrap; margin-top: 12px; }
+.merch-preview button { padding: 9px 13px; border: 1px solid #922022; border-radius: 6px; color: white; background: #922022; cursor: pointer; font: inherit; font-weight: 650; }
+.merch-preview .merch-secondary { color: #292522; border-color: #aaa59b; background: #fff; }
+.merch-preview button:disabled { opacity: .6; cursor: default; }
+.merch-editor { max-width: 640px; margin-bottom: 24px; }
+.merch-editor label { display: grid; gap: 6px; margin-bottom: 12px; }
+.merch-editor input, .merch-editor textarea { padding: 8px; font: inherit; color: #202020; background: white; border: 1px solid #aaa59b; border-radius: 4px; }
+.merch-empty { margin: 0; }
+@media (max-width: 700px) { .merch-layout { grid-template-columns: minmax(0, 1fr); } }
