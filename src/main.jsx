@@ -11,14 +11,25 @@ import MobileTableFlow from "./components/layout/MobileTableFlow";
 
 document.documentElement.dataset.brlTheme = "raceway";
 
-const isMerchPreview = /^\/merch\/?$/i.test(window.location.pathname);
+const isMerch = /^\/merch\/?$/i.test(window.location.pathname);
+
+if (isMerch) {
+  const robots = document.createElement("meta");
+  robots.name = "robots";
+  robots.content = "noindex, nofollow";
+  document.head.append(robots);
+  const referrer = document.createElement("meta");
+  referrer.name = "referrer";
+  referrer.content = "no-referrer";
+  document.head.append(referrer);
+}
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <UserAgreementGate>
+    {isMerch ? <MerchPreview /> : <UserAgreementGate>
       <MobileTableFlow />
       <DesktopNavigation />
-      {isMerchPreview ? <MerchPreview /> : <App />}
-    </UserAgreementGate>
+      <App />
+    </UserAgreementGate>}
   </React.StrictMode>
 );
