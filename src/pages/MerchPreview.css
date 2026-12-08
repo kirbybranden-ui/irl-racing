@@ -44,3 +44,4 @@
 .merch-editor input, .merch-editor textarea { padding: 8px; font: inherit; color: #202020; background: white; border: 1px solid #aaa59b; border-radius: 4px; }
 .merch-empty { margin: 0; }
 @media (max-width: 700px) { .merch-layout { grid-template-columns: minmax(0, 1fr); } }
+.merch-admin-layout { grid-template-columns: minmax(0, 1fr); }
