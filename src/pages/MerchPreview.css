@@ -79,3 +79,11 @@
   .merch-filters label:first-child { flex: 1 1 140px; }
   .merch-filters input { width: 100%; }
 }
+.merch-variants { border: 0; padding: 0; margin: 0 0 10px; min-inline-size: 0; }
+.merch-variants legend, .merch-size { font-weight: 700; font-size: .9rem; }
+.merch-variant-row { padding: 12px; margin: 8px 0; border: 1px solid var(--merch-line); border-radius: 6px; }
+.merch-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.merch-swatches label { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; padding: 5px; }
+.merch-swatch { display: inline-block; width: 17px; height: 17px; border: 1px solid #777; border-radius: 50%; }
+.merch-size { display: grid; gap: 5px; }
+.merch-size select { width: 100%; min-height: 38px; padding: 5px 8px; color: var(--merch-dark); background: white; border: 1px solid var(--merch-line); border-radius: 5px; }
