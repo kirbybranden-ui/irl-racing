@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabase";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import HomepageFeaturedPhoto from "../components/home/HomepageFeaturedPhoto";
 import { createPortal } from "react-dom";
 import JoinRequestForm from "../components/auth/JoinRequestForm";
@@ -631,7 +631,7 @@ function downloadCsv(filename, rows = []) {
   URL.revokeObjectURL(url);
 }
 
-function StandingsPage({ season2Championship = null, seriesId = "cup", drivers = [], teams = [], manufacturerStandings = [], seasonName = "", tracks = [], raceHistory = [], arcaDrivers = [], arcaRaceHistory = [], driverAccessCodes = [], supabase: providedSupabase = null }) {
+function StandingsPage({ mobileNavigation = false, season2Championship = null, seriesId = "cup", drivers = [], teams = [], manufacturerStandings = [], seasonName = "", tracks = [], raceHistory = [], arcaDrivers = [], arcaRaceHistory = [], driverAccessCodes = [], supabase: providedSupabase = null }) {
   const supabase = providedSupabase || appSupabase;
   const [standingsTab, setStandingsTab] = useState(seriesId === "arca" ? "arca-drivers" : "drivers");
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -642,6 +642,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
   const [arcaStandings, setArcaStandings] = useState([]);
   const [arcaTeamStandings, setArcaTeamStandings] = useState([]);
   const [arcaLoading, setArcaLoading] = useState(false);
+  const resultsSection = useRef(null);
   const [leagueSession, setLeagueSession] = useState(() => getLeagueSession());
   const [showLoginModal, setShowLoginModal] = useState(false);
 
@@ -656,7 +657,8 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
   function getPostLoginRedirect() {
     if (typeof window === "undefined") return null;
     const params = new URLSearchParams(window.location.search);
-    return params.get("redirect");
+    const target = params.get("redirect");
+    return target?.startsWith("/") && !target.startsWith("//") && !target.includes("\\") ? target : null;
   }
 
   useEffect(() => {
@@ -667,8 +669,12 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const isMobile = viewportWidth < 760;
-  const isTablet = viewportWidth >= 760 && viewportWidth < 1040;
+  useEffect(() => {
+    if (window.location.hash === "#results") resultsSection.current?.scrollIntoView();
+  }, []);
+
+  const isMobile = viewportWidth <= 768;
+  const compactRows = viewportWidth < 1040;
 
   async function handleLeagueLogout() {
     await logoutOfLeague();
@@ -1086,7 +1092,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
     const isLeader = index === 0;
     return (
       <div
-        className="bcl-driver-row"
+        className={`bcl-driver-row${compactRows ? " bcl-compact-standings-row" : ""}`}
         style={{
           border: "1px solid rgba(15,23,42,0.08)",
           background: isLeader ? "linear-gradient(135deg, rgba(255,214,10,0.32), rgba(255,255,255,0.96))" : "rgba(255,255,255,0.94)",
@@ -1096,7 +1102,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
           textAlign: "left",
           boxShadow: isLeader ? "0 18px 44px rgba(212,175,55,0.18)" : "0 12px 30px rgba(15,23,42,0.07)",
           display: "grid",
-          gridTemplateColumns: isMobile ? "auto 1fr auto" : (isTablet ? "auto auto minmax(220px, 1fr) repeat(3, minmax(66px, 0.55fr)) auto" : "auto auto minmax(180px, 1.4fr) repeat(6, minmax(70px, 0.65fr)) auto"),
+          gridTemplateColumns: compactRows ? "auto auto minmax(0, 1fr)" : "auto auto minmax(180px, 1.4fr) repeat(6, minmax(70px, 0.65fr))",
           gap: isMobile ? 10 : 12,
           alignItems: "center",
           color: "#1d1d1f",
@@ -1109,28 +1115,33 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
         <div style={{ minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <span style={{ fontSize: 22, fontWeight: 950, lineHeight: 1 }}>#{driver.number}</span>
-            <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.15 }}>{driver.name}</span>
+            <a className="brl-standings-detail" href={`/driver/${encodeURIComponent(driver.number)}`} style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.15 }}>{driver.name}</a>
             {driver.retired && <span style={{ fontSize: 11, borderRadius: 999, padding: "3px 8px", background: "#fff7ed", color: "#c2410c", fontWeight: 900 }}>R</span>}
           </div>
           <div style={{ marginTop: 5, fontSize: 13, color: "#6e6e73", fontWeight: 720 }}>{getTeamFullName(driver.team)} • {driver.manufacturer || "—"}</div>
-          {season2Championship && <div style={{fontSize:12,marginTop:7,color:"#52525b"}}>Earned {driver.earnedPoints} · Dropped {driver.droppedPoints} · Regular {driver.regularPoints}{driver.chaseSeed ? ` · Chase seed ${driver.chaseSeed} (${driver.seedPoints})` : ""} · Attendance {driver.attendanceEligible ? `${Math.round(driver.attendanceRate*100)}%` : "—"}</div>}
+          {season2Championship && (
+            <div style={{ fontSize: 12, marginTop: 7, color: "#52525b" }}>
+              Earned {driver.regularGross} · Dropped {driver.droppedPoints} · Regular {driver.regularPoints}
+              {driver.chaseQualified && ` · Chase seed ${driver.chaseSeed} (${driver.chaseSeedPoints})`}
+            </div>
+          )}
           <div style={{ marginTop: 7, height: 5, borderRadius: 999, background: "#e5e7eb", overflow: "hidden" }}>
             <div style={{ width: `${leader?.points ? Math.max(4, Math.min(100, (Number(driver.points || 0) / Number(leader.points || 1)) * 100)) : 0}%`, height: "100%", borderRadius: 999, background: brand.accent }} />
           </div>
         </div>
-        {([
+        <div className="brl-standings-metrics">{[
           ["PTS", driver.points],
           ["W", driver.wins],
           ["T3", driver.top3],
           ["T5", driver.top5],
           ["DNF", driver.dnfs || 0],
           ["PEN", driver.totalPenalties ? `-${driver.totalPenalties}` : "0"],
-        ]).filter(([label]) => !isMobile || ["PTS", "W", "T5"].includes(label)).filter(([label]) => !isTablet || ["PTS", "W", "T3"].includes(label)).map(([label, value]) => (
+        ].map(([label, value]) => (
           <div key={label} style={{ background: "#f5f5f7", borderRadius: 16, padding: "10px 8px", textAlign: "center" }}>
             <div style={{ fontSize: 10, color: "#86868b", fontWeight: 950 }}>{label}</div>
             <div style={{ marginTop: 3, fontSize: 18, fontWeight: 950, color: label === "PEN" && String(value).startsWith("-") ? "#dc2626" : "#1d1d1f" }}>{value}</div>
           </div>
-        ))}
+        ))}</div>
       </div>
     );
   };
@@ -1142,7 +1153,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
     const isLeader = index === 0;
     return (
       <div
-        className="bcl-driver-row"
+        className={`bcl-driver-row${compactRows ? " bcl-compact-standings-row" : ""}`}
         style={{
           border: "1px solid rgba(15,23,42,0.08)",
           background: isLeader ? "linear-gradient(135deg, rgba(255,214,10,0.32), rgba(255,255,255,0.96))" : "rgba(255,255,255,0.94)",
@@ -1152,7 +1163,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
           textAlign: "left",
           boxShadow: isLeader ? "0 18px 44px rgba(212,175,55,0.18)" : "0 12px 30px rgba(15,23,42,0.07)",
           display: "grid",
-          gridTemplateColumns: isMobile ? "auto 1fr auto" : (isTablet ? "auto auto minmax(220px, 1fr) repeat(3, minmax(66px, 0.55fr)) auto" : "auto auto minmax(180px, 1.4fr) repeat(5, minmax(70px, 0.65fr)) auto"),
+          gridTemplateColumns: compactRows ? "auto auto minmax(0, 1fr)" : "auto auto minmax(180px, 1.4fr) repeat(5, minmax(70px, 0.65fr))",
           gap: isMobile ? 10 : 12,
           alignItems: "center",
           color: "#1d1d1f",
@@ -1165,7 +1176,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
         <div style={{ minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <span style={{ fontSize: 22, fontWeight: 950, lineHeight: 1 }}>#{driver.driver_number || driver.car_number || driver.number}</span>
-            <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.15 }}>{driver.driver_name || driver.name}</span>
+            <a className="brl-standings-detail" href={`/series/arca/driver/${encodeURIComponent(driver.driver_number || driver.car_number || driver.number)}`} style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.15 }}>{driver.driver_name || driver.name}</a>
             {driver.retired && <span style={{ fontSize: 11, borderRadius: 999, padding: "3px 8px", background: "#fff7ed", color: "#c2410c", fontWeight: 900 }}>R</span>}
           </div>
           <div style={{ marginTop: 5, fontSize: 13, color: "#6e6e73", fontWeight: 720 }}>{driver.team} • ARCA Menards Series</div>
@@ -1173,18 +1184,18 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
             <div style={{ width: `${arcaLeaderPoints ? Math.max(4, Math.min(100, (Number(driver.points || 0) / Number(arcaLeaderPoints || 1)) * 100)) : 0}%`, height: "100%", borderRadius: 999, background: brand.accent }} />
           </div>
         </div>
-        {([
+        <div className="brl-standings-metrics">{[
           ["PTS", driver.points || 0],
           ["W", driver.wins || 0],
           ["T5", driver.top5 || 0],
           ["T10", driver.top10 || 0],
           ["DNF", driver.dnfs || 0],
-        ]).filter(([label]) => !isMobile || ["PTS", "W", "T5"].includes(label)).filter(([label]) => !isTablet || ["PTS", "W", "T5"].includes(label)).map(([label, value]) => (
+        ].map(([label, value]) => (
           <div key={label} style={{ background: "#f5f5f7", borderRadius: 16, padding: "10px 8px", textAlign: "center" }}>
             <div style={{ fontSize: 10, color: "#86868b", fontWeight: 950 }}>{label}</div>
             <div style={{ marginTop: 3, fontSize: 18, fontWeight: 950, color: "#1d1d1f" }}>{value}</div>
           </div>
-        ))}
+        ))}</div>
       </div>
     );
   };
@@ -1224,12 +1235,13 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
     const brand = getTeamBranding(team.team);
     return (
       <div
+        className="brl-standings-team"
         style={{
           ...glassCard,
           padding: 18,
           textAlign: "left",
           display: "grid",
-          gridTemplateColumns: isMobile ? "auto 1fr" : "auto auto 1fr auto",
+          gridTemplateColumns: isMobile ? "auto minmax(0, 1fr)" : "auto auto 1fr auto",
           gap: isMobile ? 12 : 18,
           alignItems: "center",
           color: "#1d1d1f",
@@ -1238,7 +1250,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
         <div style={{ width: 44, height: 44, borderRadius: 16, background: "#f5f5f7", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 950 }}>{index + 1}</div>
         {renderTeamBadge(team.team, 64)}
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 20, fontWeight: 950 }}>{getTeamFullName(team.team)}</div>
+          <a className="brl-standings-detail" href={`/team/${encodeURIComponent(team.team)}`} style={{ fontSize: 20, fontWeight: 950 }}>{getTeamFullName(team.team)}</a>
           <div style={{ color: brand.accent, fontWeight: 900, fontSize: 12, letterSpacing: 1.2 }}>{getTeamIdentifier(team.team)}</div>
           <div style={{ marginTop: 5, color: "#6e6e73", fontWeight: 720 }}>{team.wins || 0} wins • {team.top5 || 0} top 5s</div>
           <div style={{ marginTop: 9, height: 6, borderRadius: 999, background: "#e5e7eb", overflow: "hidden" }}>
@@ -1282,10 +1294,10 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
         </div>
 
         <div style={{ position: "relative", zIndex: 1, marginTop: 20, width: "100%" }}>
-          <div style={{ fontSize: isMobile ? 26 : 32, fontWeight: 1000, letterSpacing: -1 }}>{manufacturerName}</div>
+          <a className="brl-standings-detail" href={`/manufacturer/${encodeURIComponent(manufacturerName)}`} style={{ fontSize: isMobile ? 26 : 32, fontWeight: 1000, letterSpacing: -1 }}>{manufacturerName}</a>
           <div style={{ marginTop: 8, fontSize: isMobile ? 34 : 42, fontWeight: 1000, letterSpacing: -1.4 }}>{item.points || 0}</div>
           <div style={{ color: "#86868b", fontWeight: 900, fontSize: 12, letterSpacing: 1.1 }}>MANUFACTURER POINTS</div>
-          <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+          <div className="brl-standings-trio" style={{ marginTop: 18, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
             {[
               ["WINS", item.wins || 0],
               ["TOP 5", item.top5 || 0],
@@ -1436,7 +1448,8 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
           }
         `}</style>
 
-        <nav className="brl-standings-mobile-links" aria-label="Series navigation">
+        {mobileNavigation && <h1 className="brl-mobile-standings-title">Cup Standings</h1>}
+        {!mobileNavigation && <nav className="brl-standings-mobile-links" aria-label="Series navigation">
           <span>{seriesId === "arca" ? "ARCA SERIES" : "CUP SERIES"}</span>
           <a href="/">Home</a>
           <a href="/more">More</a>
@@ -1445,7 +1458,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
             <a href={`/driver/${leagueSession.driverNumber}`}>My profile</a>
             <button type="button" onClick={handleLeagueLogout}>Log out</button>
           </> : <button type="button" onClick={() => setShowLoginModal(true)}>Log in</button>}
-        </nav>
+        </nav>}
 
         <section style={{ padding: isMobile ? "24px 0" : "36px 0 44px", marginBottom: 0, position: "relative", borderBottom: "1px solid rgba(17,24,39,.18)", background: "linear-gradient(110deg,rgba(215,25,32,.07),transparent 66%)" }}>
           <div style={{ position: "relative", display: "grid", gridTemplateColumns: isMobile ? "1fr" : "minmax(0, 1fr) minmax(260px, 0.82fr)", gap: isMobile ? 25 : 60, alignItems: "center" }}>
@@ -1564,13 +1577,14 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
             <button
               key={tab.key}
               type="button"
+              aria-pressed={standingsTab === tab.key}
               onClick={() => setStandingsTab(tab.key)}
               style={{
                 flex: isMobile ? "1 1 calc(50% - 8px)" : "1 1 180px",
                 border: "none",
                 borderRadius: 999,
                 padding: "13px 16px",
-                    background: standingsTab === tab.key ? "linear-gradient(135deg, #007aff, #5856d6)" : "transparent",
+                background: standingsTab === tab.key ? "linear-gradient(135deg, #007aff, #5856d6)" : "transparent",
                 color: standingsTab === tab.key ? "#fff" : "#111827",
                 fontWeight: 950,
                 cursor: "pointer",
@@ -1680,14 +1694,13 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
               ) : (
                 arcaTeamStandings.map((team, index) => (
                   <div key={team.team} style={{ background: "linear-gradient(135deg, rgba(0,99,65,0.08), rgba(0,99,65,0.02))", border: "1px solid rgba(0,99,65,0.2)", borderRadius: 16, padding: 16 }}>
-                    <div style={{ display: "grid", gridTemplateColumns: isMobile ? "auto 1fr" : "auto 1fr auto auto auto", gap: 16, alignItems: "center" }}>
+                    <div className={`brl-arca-team${isMobile ? " bcl-compact-standings-row" : ""}`} style={{ display: "grid", gridTemplateColumns: isMobile ? "auto minmax(0, 1fr)" : "auto 1fr auto auto auto", gap: 16, alignItems: "center" }}>
                       <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#006341", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 1000, fontSize: 18 }}>{index + 1}</div>
                       <div>
                         <div style={{ fontWeight: 950, fontSize: 16 }}>{team.team}</div>
                         <div style={{ fontSize: 13, color: "#6b7280", marginTop: 2 }}>{team.drivers.length} drivers</div>
                       </div>
-                      {!isMobile && (
-                        <>
+                      <div className="brl-standings-metrics">
                           <div style={{ textAlign: "right" }}>
                             <div style={{ fontWeight: 1000, color: "#006341", fontSize: 18 }}>{team.points}</div>
                             <div style={{ fontSize: 11, color: "#6b7280" }}>PTS</div>
@@ -1700,8 +1713,7 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
                             <div style={{ fontWeight: 1000 }}>{team.top5}</div>
                             <div style={{ fontSize: 11, color: "#6b7280" }}>T5</div>
                           </div>
-                        </>
-                      )}
+                      </div>
                     </div>
                   </div>
                 ))
@@ -1723,6 +1735,21 @@ function StandingsPage({ season2Championship = null, seriesId = "cup", drivers =
                 </div>
               ))}
             </div>
+          </section>
+        )}
+
+        {seriesId === "cup" && (
+          <section id="results" ref={resultsSection} className="brl-standings-results" aria-labelledby="standings-results-title">
+            <h2 id="standings-results-title">Results &amp; Race History</h2>
+            {raceHistory.length ? (
+              <ul>
+                {[...raceHistory].reverse().map((race, index) => (
+                  <li key={`${race.raceName}-${index}`}>
+                    <a href={`/race/${encodeURIComponent(race.raceName)}`}>{race.raceName}</a>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>No race results have been posted for this season.</p>}
           </section>
         )}
 
