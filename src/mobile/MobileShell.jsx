@@ -6,9 +6,9 @@ import { getTeamBranding, teamLogos } from "../data/teams";
 import "./MobileShell.css";
 
 export const mobileMenuGroups = [
-  { title: "Race center", links: [["Cup standings", "/standings"], ["Season schedule", "/schedule"], ["Teams & drivers", "/owners"], ["Driver market", "/driver-market"], ["In-season tournament", "/tournament"], ["Streams", "/streams"]] },
+  { title: "Race center", links: [["Cup standings", "/standings"], ["Results & race history", "/standings#results"], ["Season schedule", "/schedule"], ["Teams & drivers", "/owners"], ["Driver market", "/driver-market"], ["In-season tournament", "/tournament"], ["Streams", "/streams"]] },
   { title: "Media & community", links: [["News", "/news"], ["Media center & interviews", "/interviews"], ["Public interviews", "/public-interviews"], ["Race strategy", "/strategy"], ["League voting", "/vote"], ["Messages", "/message-center"], ["Notifications", "/notifications"], ["League chat", "/chat"], ["Discord", "/discord"]] },
-  { title: "My league", links: [["My Career", "/career"],["My dashboard", "/my-dashboard"], ["Owner HQ", "/team-hq"], ["Development requests", "/development-requests"], ["Submit appeal", "/submit-appeal"], ["Submit story", "/submit-story"], ["Issues & feedback", "/issues"], ["Files", "/files"]] },
+  { title: "My league", links: [["My Career", "/career"], ["My dashboard", "/my-dashboard"], ["My profile", "/welcome"], ["Contracts", "/contracts"], ["Appeals", "/appeals"], ["User agreement", "/user-agreement"], ["Owner HQ", "/team-hq"], ["Development requests", "/development-requests"], ["Submit appeal", "/submit-appeal"], ["Submit story", "/submit-story"], ["Issues & feedback", "/issues"], ["Files", "/files"]] },
   { title: "League operations", links: [["Admin Portal", "/admin"]] },
 ];
 
@@ -83,7 +83,7 @@ export default function MobileShell({ title = "Budweiser Racing League", childre
     dialog.current.showModal();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; trigger.current?.focus(); };
+    return () => { document.body.style.overflow = previous; trigger.current?.focus({ preventScroll: true }); };
   }, [open]);
 
   const compactStandings = title === "Cup Standings" && ["/", "/standings"].includes(path);
@@ -93,7 +93,7 @@ export default function MobileShell({ title = "Budweiser Racing League", childre
 
   const menu = <>
     <label className="brl-mobile__search">Find a page<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Schedule, voting, contracts…" /></label>
-    {groups.map((group) => <section className="brl-mobile__menu-group" key={group.title}><h3>{group.title}</h3>{group.links.map(([label, href]) => <a key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}<span aria-hidden="true">↗</span></a>)}</section>)}
+    {groups.map((group) => <section className="brl-mobile__menu-group" key={group.title}><h3>{group.title}</h3>{group.links.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)} aria-current={path + window.location.hash === href ? "page" : undefined}>{label}<span aria-hidden="true">↗</span></a>)}</section>)}
     {!groups.length && <p role="status">No matching pages.</p>}
     <InstallBRLButton />
     {logoutButton}
