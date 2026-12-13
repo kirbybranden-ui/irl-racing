@@ -9,7 +9,7 @@
   [data-brl-theme="raceway"] :is(.career-table-wrap,.bank-scroll,.budget-scroll,.bcl-mobile-data-frame,.brl-mobile__page .bcl-mobile-data-frame){
     overflow:visible!important;max-width:100%!important;min-width:0!important;width:100%!important;
   }
-  [data-brl-theme="raceway"] :is(.career,.brl-mobile__page,.admin-workspaces,.brl-migrated-page) [style*="grid-template-columns"]:not(nav):not([role=navigation]):not(.bcl-driver-row,.brl-arca-team,.brl-standings-team,.brl-standings-stats,.brl-standings-trio):not([style*="position: fixed"]){grid-template-columns:minmax(0,1fr)!important}
+  [data-brl-theme="raceway"] :is(.career,.brl-mobile__page,.admin-workspaces,.brl-migrated-page) [style*="grid-template-columns"]:not(nav):not([role=navigation]):not([style*="position: fixed"]){grid-template-columns:minmax(0,1fr)!important}
   [data-brl-theme="raceway"] :is(.career,.brl-mobile__page,.admin-workspaces) [style*="display: flex"]:not([style*="flex-direction: column"]){flex-wrap:wrap;min-width:0}
   [data-brl-theme="raceway"] :is(.career-nav,.support-tabs,.comparison-mode,.schedule-filter-tabs,.brl-bank nav){flex-wrap:wrap!important;overflow:visible!important;width:100%;gap:4px 14px}
   [data-brl-theme="raceway"] :is(.comparison-selectors,.comparison-page .comparison-selectors,.schedule-filter-fields,.league-schedule .schedule-filter-fields,.bank-fields,.career-form-grid,.member-stream-filters,.budget-treasury){grid-template-columns:minmax(0,1fr)}
@@ -73,61 +73,4 @@
   [data-brl-theme="raceway"] table[data-brl-mobile-interactive-head="true"] thead{display:block;position:static!important;width:100%;border-bottom:1px solid var(--brl-rule)}
   [data-brl-theme="raceway"] table[data-brl-mobile-interactive-head="true"] [data-brl-mobile-heading]{display:flex;flex-wrap:wrap;gap:12px 20px;padding:16px 0;width:100%}
   [data-brl-theme="raceway"] table[data-brl-mobile-interactive-head="true"] [data-brl-mobile-heading]>th{flex:1 1 120px;min-height:44px}
-}
-
-
-.brl-standings-metrics { display: contents; }
-.bcl-compact-standings-row .brl-standings-metrics {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.brl-standings-detail { color: inherit; text-underline-offset: 3px; }
-.brl-standings-results { scroll-margin-top: 90px; margin: 24px 0; }
-.brl-standings-results ul { list-style: none; padding: 0; }
-.brl-standings-results a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--brl-rule);
-  color: inherit;
-}
-@media screen and (max-width: 768px) {
-  .brl-mobile-standings-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-  .brl-mobile-standings-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 4px 14px;
-    border: 1px solid var(--brl-rule);
-    color: inherit;
-    font-weight: 800;
-  }
-  .brl-mobile-standings-title {
-    margin: 0;
-    font-size: clamp(26px, 7vw, 40px);
-    font-style: italic;
-    text-transform: uppercase;
-  }
-  .brl-standings-detail { display: inline-block; padding-block: 6px; }
-  .brl-standings-team > div:last-child { text-align: left !important; }
-  .brl-mobile__page .league-schedule .schedule-track-photo {
-    display: block;
-    grid-column: 2;
-    width: 100%;
-    max-width: 280px;
-    height: auto;
-    aspect-ratio: 2 / 1;
-  }
-  [data-brl-theme="raceway"] .brl-mobile__page .league-schedule .schedule-feature { flex-direction: column; }
-  [data-brl-theme="raceway"] .brl-mobile__page .league-schedule .schedule-feature-photo {
-    display: block;
-    width: 100%;
-    flex-basis: auto;
-    height: auto;
-    max-height: 220px;
-    aspect-ratio: 2 / 1;
-  }
 }
