@@ -596,90 +596,6 @@ function AdminLoginPage({ drivers = [] }) {
   );
 }
 
-function DriverProfileSignInGate({ driverNumber }) {
-  const pageFont = "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif";
-  return (
-    <div style={{
-      minHeight: "100vh",
-      background: "radial-gradient(circle at top left, rgba(255,255,255,0.95), rgba(245,245,247,0.94) 36%, rgba(229,229,234,0.98) 100%)",
-      color: "#1d1d1f",
-      fontFamily: pageFont,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 20,
-    }}>
-      <div style={{
-        maxWidth: 400,
-        width: "100%",
-        borderRadius: 30,
-        padding: "clamp(26px, 5vw, 36px)",
-        background: "linear-gradient(180deg, rgba(255,255,255,0.90), rgba(255,255,255,0.62))",
-        border: "1px solid rgba(255,255,255,0.78)",
-        boxShadow: "0 30px 90px rgba(0,0,0,0.14)",
-        backdropFilter: "blur(22px)",
-        WebkitBackdropFilter: "blur(22px)",
-        textAlign: "center",
-      }}>
-        <div style={{
-          width: 56,
-          height: 56,
-          borderRadius: "50%",
-          background: "#f5f5f7",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 26,
-          border: "1px solid #e8e8ed",
-          margin: "0 auto 18px",
-        }}>
-          🔒
-        </div>
-        <h1 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 1000, letterSpacing: "-0.02em" }}>Sign In Required</h1>
-        <p style={{ margin: "0 0 24px", fontSize: 14, color: "#6e6e73", fontWeight: 700, lineHeight: 1.5 }}>
-          {`Driver profiles are only visible to their owner. Sign in as #${driverNumber} to view this page.`}
-        </p>
-        <button
-          type="button"
-          onClick={() => (window.location.href = `/standings?login=1&redirect=${encodeURIComponent(`/driver/${driverNumber}`)}`)}
-          style={{
-            width: "100%",
-            border: 0,
-            borderRadius: 999,
-            padding: "13px 18px",
-            background: "linear-gradient(135deg, #007aff 0%, #5856d6 100%)",
-            color: "#ffffff",
-            fontWeight: 1000,
-            fontSize: 14,
-            cursor: "pointer",
-            boxShadow: "0 14px 32px rgba(0,122,255,0.26)",
-            marginBottom: 10,
-          }}
-        >
-          Sign In
-        </button>
-        <button
-          type="button"
-          onClick={() => (window.location.href = "/standings")}
-          style={{
-            width: "100%",
-            border: "1px solid rgba(0,0,0,0.10)",
-            borderRadius: 999,
-            padding: "13px 18px",
-            background: "rgba(255,255,255,0.7)",
-            color: "#1d1d1f",
-            fontWeight: 900,
-            fontSize: 14,
-            cursor: "pointer",
-          }}
-        >
-          Back to Standings
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function renderTeamBadge(teamName, size = 44) {
   const brand = getTeamBranding(teamName);
   const logoSrc = teamLogos[teamName];
@@ -3574,10 +3490,12 @@ function MobileLeagueApp({
   paymentCompliance = null,
   startParkRequests = [],
   driverRecruitingInterest = [],
+  standingsPage,
+  championshipDrivers,
   onApplyTeamTransaction = () => {},
 }) {
   const go = (to) => { window.dispatchEvent(new CustomEvent("brl:navigate", { detail: to })); };
-  const sortedDrivers = [...drivers].sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0));
+  const sortedDrivers = championshipDrivers || [...drivers].sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0));
   const sortedTeams = [...teams].sort((a, b) => (b.points || 0) - (a.points || 0));
   const sortedManufacturers = [...manufacturerStandings].sort((a, b) => (b.points || 0) - (a.points || 0));
   const upcomingRace = getUpcomingRaceByDate(tracks || []);
@@ -3586,7 +3504,7 @@ function MobileLeagueApp({
   const [mobileSession, setMobileSession] = useState(() => mobileAccess || { mode: "guest", displayName: "Guest" });
   useEffect(() => { setMobileSession(mobileAccess || { mode: "guest", displayName: "Guest" }); }, [mobileAccess]);
   const isGuestSession = !mobileSession?.userId;
-  const [showMobileLoginModal, setShowMobileLoginModal] = useState(() => new URLSearchParams(window.location.search).get("login") === "1");
+  const [showMobileLoginModal, setShowMobileLoginModal] = useState(() => path !== "/standings" && new URLSearchParams(window.location.search).get("login") === "1");
   const [mobileStandingsTab, setMobileStandingsTab] = useState("drivers");
 
   async function handleMobileLogout() {
@@ -3620,6 +3538,7 @@ function MobileLeagueApp({
     return frame(title, active, <MobileDataFrame>{children}</MobileDataFrame>);
   }
 
+  if (path === "/standings") return frame("Cup Standings", "standings", standingsPage);
   if (["/owners", "/compare"].includes(path)) return dataFrame("Teams & Drivers", "more", <LeagueComparisonPage drivers={drivers} teams={teams} />);
   if (path === "/files") return dataFrame("Files", "more", <FilesPage />);
   if (path === "/welcome") return dataFrame("Welcome", "home", <WelcomePage />);
@@ -3743,18 +3662,10 @@ function MobileLeagueApp({
   if (path.startsWith("/driver/")) {
     const requestedDriverNumber = decodeURIComponent(rawPath.replace(/^\/driver\//i, "").split("/")[0]);
     const isInterviewRoute = /\/interviews\/?$/i.test(rawPath);
-    const leagueSession = mobileAccess;
-    const isAdminViewing = hasLeagueRole(mobileAccess, "full_admin");
-    const isOwnProfile = leagueSession && String(leagueSession.driverNumber) === String(requestedDriverNumber);
-
-    if (!isAdminViewing && !isOwnProfile) {
-      return dataFrame("Driver Profile", "home", <DriverProfileSignInGate driverNumber={requestedDriverNumber} />);
-    }
-
-    return dataFrame(isInterviewRoute ? "My Interviews" : "Driver Profile", isInterviewRoute ? "interviews" : "home", (
+    return dataFrame(isInterviewRoute ? "Driver Interviews" : "Driver Profile", isInterviewRoute ? "interviews" : "home", (
       <>
         <DriverVoteReminderStrip driverNumber={requestedDriverNumber} />
-        <DriverProfilePage seasons={seasons} activeSeason={activeSeason} tracks={tracks} arcaDrivers={arcaDrivers} arcaTracks={arcaTracks} />
+        <DriverProfilePage key={path} seasons={seasons} activeSeason={activeSeason} tracks={tracks} arcaDrivers={activeSeason?.arcaDrivers || arcaDrivers} arcaTracks={arcaTracks} />
       </>
     ));
   }
@@ -3913,7 +3824,7 @@ function MobileLeagueApp({
     ));
   }
 
-  if (path === "/" || path === "/standings") {
+  if (path === "/") {
     return (
       <MobileLayout title="Cup Standings" go={go} active="standings" session={mobileSession} onLogout={handleMobileLogout} onLoginClick={() => setShowMobileLoginModal(true)} showLoginModal={showMobileLoginModal} onCloseLoginModal={() => setShowMobileLoginModal(false)} onLoginSuccess={handleMobileLoginSuccess} drivers={drivers}>
         <MobileHero
@@ -3921,6 +3832,10 @@ function MobileLeagueApp({
           title="Cup Standings"
           subtitle={upcomingRace ? `Next race: ${upcomingRace.name || upcomingRace.track || "TBA"} • 9:30 PM ET` : "Results, race news, and the championship picture."}
         />
+        <p className="brl-mobile-standings-links">
+          <a href="/standings">Full standings</a>
+          <a href="/standings#results">Race history</a>
+        </p>
         <LeagueTicker page="standings" />
         <HomepageFeaturedPhoto loadFromDatabase />
         <MobileWeekendRecap raceHistory={raceHistory} tracks={tracks} drivers={drivers} go={go} />
@@ -4599,7 +4514,7 @@ function MobileRaceRecapPage({ race, go }) {
       <MobileCard>
         <h2 style={{ margin: "4px 0 8px", color: "#1d1d1f" }}>Race not found</h2>
         <p style={{ color: "#6e6e73", fontWeight: 600 }}>This race doesn't have results on file yet.</p>
-        <button type="button" onClick={() => go("/")} style={{ ...mobileActionStyle, background: "linear-gradient(180deg, #ffd60a 0%, #ff9f0a 100%)", color: "#1d1d1f", borderColor: "transparent" }}>← Back to Race Hub</button>
+        <button type="button" onClick={() => go("/standings#results")} style={{ ...mobileActionStyle, background: "linear-gradient(180deg, #ffd60a 0%, #ff9f0a 100%)", color: "#1d1d1f", borderColor: "transparent" }}>← Back to race history</button>
       </MobileCard>
     );
   }
@@ -4615,7 +4530,7 @@ function MobileRaceRecapPage({ race, go }) {
 
   return (
     <>
-      <button type="button" onClick={() => go("/")} style={{ ...mobileActionStyle, background: "rgba(255,255,255,0.72)", color: "#1d1d1f", border: "1px solid rgba(0,0,0,0.10)", width: "auto", padding: "10px 16px", minHeight: 0 }}>← Race Hub</button>
+      <button type="button" onClick={() => go("/standings#results")} style={{ ...mobileActionStyle, background: "rgba(255,255,255,0.72)", color: "#1d1d1f", border: "1px solid rgba(0,0,0,0.10)", width: "auto", padding: "10px 16px", minHeight: 0 }}>← Back to race history</button>
 
       <MobileHero kicker="Race Recap" title={race.raceName} subtitle={winner ? `Winner: #${winner.number} ${winner.name}` : "Full results"} />
 
@@ -4660,7 +4575,7 @@ function MobileRaceRecapPage({ race, go }) {
                   {r.finishPos || "—"}
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 900, color: "#1d1d1f", fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>#{r.number} {r.name}</div>
+                  <div style={{ fontWeight: 900, color: "#1d1d1f", fontSize: 14, overflowWrap: "anywhere" }}>#{r.number} {r.name}</div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 3 }}>
                     {r.fastestLap && <span style={{ background: "rgba(0,122,255,0.10)", color: "#0057d9", borderRadius: 999, padding: "2px 7px", fontSize: 10, fontWeight: 900 }}>FASTEST LAP</span>}
                     {r.dnf && <span style={{ background: "rgba(255,59,48,0.10)", color: "#c62d24", borderRadius: 999, padding: "2px 7px", fontSize: 10, fontWeight: 900 }}>DNF{r.dnfReason ? `: ${r.dnfReason}` : ""}</span>}
@@ -5038,11 +4953,9 @@ function LeagueStatusWidget({ tracks = [], seasonName = "", mobile = false }) {
   if (!showNascar26 && !upcomingRace) return null;
 
   const widgetStyle = {
-    position: "fixed",
-    right: mobile ? 10 : 12,
-    bottom: mobile ? 78 : 12,
-    zIndex: 99999,
-    width: expanded ? (mobile ? 205 : 230) : (mobile ? 148 : 172),
+    ...(mobile ? { margin: "16px 0 0", width: "100%" } : {
+      position: "fixed", right: 12, bottom: 12, zIndex: 99999, width: expanded ? 230 : 172,
+    }),
     background: "rgba(10, 14, 20, 0.92)",
     border: "1px solid rgba(212,175,55,0.32)",
     borderRadius: 14,
@@ -5543,7 +5456,11 @@ export default function App() {
       window.history.pushState(null, "", url.pathname + url.search + url.hash);
       // Admin workspaces also listen for URL changes within /admin.
       window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
-      window.scrollTo({ top: 0, behavior: "instant" });
+      if (url.hash) {
+        requestAnimationFrame(() => document.getElementById(url.hash.slice(1))?.scrollIntoView());
+      } else {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
     };
     const onMobileLink = (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -5553,8 +5470,8 @@ export default function App() {
       const destination = new URL(anchor.href, window.location.href);
       if (destination.origin !== window.location.origin || !["http:", "https:"].includes(destination.protocol)) return;
       if (destination.pathname === window.location.pathname && destination.search === window.location.search && destination.hash) return;
-      // Files and API/auth callbacks require a real browser navigation.
-      if (/\.[a-z0-9]{2,6}$/i.test(destination.pathname) || destination.pathname.startsWith("/auth/")) return;
+      // Files, legal and merch pages are handled outside App.
+      if (/\.[a-z0-9]{2,6}$/i.test(destination.pathname) || /^\/(merch|user-agreement|terms)\/?$/i.test(destination.pathname) || destination.pathname.startsWith("/auth/")) return;
       event.preventDefault();
       navigate(destination.pathname + destination.search + destination.hash);
     };
@@ -5720,7 +5637,7 @@ export default function App() {
   const videoFileInputRef = useRef(null);
   const importFileRef = useRef(null);
   const rawPath = window.location.pathname;
-  const path = rawPath.toLowerCase();
+  const path = rawPath.toLowerCase().replace(/\/+$/, "") || "/";
   const isMobileViewport = useMobileViewport(768);
   const forceDesktop = typeof document !== "undefined" && document.cookie.includes("bcl-force-desktop=1");
 
@@ -7877,7 +7794,7 @@ export default function App() {
     if (accessLoading) return accessPage(<p role="status">Checking account…</p>);
     const ownerWorkspace = ["/team-hq", "/owner-hq", "/owner", "/hq", "/teamhq", "/manufacturer-hq"].includes(path);
     if (!verifiedAccess?.userId) return accessPage(<RoleLogin next={ownerWorkspace ? path : "/career"} />, "Login / Register");
-    return <div className="career-route-shell"><MobileShell title={ownerWorkspace ? "Owner HQ" : "My Career"} session={verifiedAccess} onLogout={logoutOfLeague}><CareerDashboard key={ownerWorkspace ? "owner" : "driver"} workspace={ownerWorkspace ? "owner" : "driver"} seasons={seasons} activeSeasonId={activeSeasonId} leagueReady={isHydrated} drivers={visibleDrivers} raceHistory={raceHistory} seasonName={activeSeason?.name || ""} /></MobileShell></div>;
+    return <div className="career-route-shell"><MobileShell title={ownerWorkspace ? "Owner HQ" : "My Career"} session={verifiedAccess} onLogout={logoutOfLeague}><CareerDashboard key={path} workspace={ownerWorkspace ? "owner" : "driver"} seasons={seasons} activeSeasonId={activeSeasonId} leagueReady={isHydrated} drivers={visibleDrivers} raceHistory={raceHistory} seasonName={activeSeason?.name || ""} /></MobileShell></div>;
   }
 
   if(leagueLoadError&&!isHydrated&&!["/appeals","/submit-appeal","/streams","/user-agreement","/terms"].includes(path))return accessPage(<section style={{maxWidth:720,margin:"32px auto",padding:24,background:"white",color:"#16191f",border:"1px solid #d6d9df",borderRadius:10}}><h1>Reconnecting to league data</h1><p role="status">A background retry is underway.</p><p role="alert">{leagueLoadError}</p><p>Your saved results, teams and balances have not been changed.</p><button type="button" onClick={()=>setLeagueLoadAttempt(attempt=>attempt+1)}>Retry loading league data</button></section>);
@@ -7902,14 +7819,23 @@ export default function App() {
   if ((!isMobileViewport || forceDesktop) && ["/owners","/compare"].includes(path)) return withUniversalShell(<LeagueComparisonPage drivers={visibleDrivers} teams={teamStandings} />);
   if (["/team-hq","/owner","/hq","/teamhq"].includes(path) && !canSeeRoute(verifiedAccess,"/team-hq")) return <p>Owner access is required. <a href="/owners">Compare teams and drivers</a></p>;
 
-  // Mobile experience gate — phones use the app shell (with a real Driver
-  // Profile home) for all non-admin / non-overlay / non-series routes.
-  // Desktop routes below stay unchanged. Mobile routes render real app data
-  // in a phone-friendly shell. This check must run before the "/" → Series
-  // Portal redirect below, since on mobile "/" is the Driver Profile home,
-  // not the series picker.
   const mobileExcludedPaths = path.startsWith("/admin") || path.startsWith("/overlay") || path.startsWith("/series");
-  if (isMobileViewport && !forceDesktop && !mobileExcludedPaths) {
+  const phoneLayout = isMobileViewport && !forceDesktop && !mobileExcludedPaths;
+  const cupStandingsPage = (
+    <StandingsPage
+      mobileNavigation={phoneLayout}
+      drivers={season2Championship?.drivers || visibleDrivers}
+      season2Championship={season2Championship}
+      teams={teamStandings}
+      manufacturerStandings={manufacturerStandings}
+      seasonName={activeSeason?.name || ""}
+      tracks={tracks}
+      raceHistory={raceHistory}
+      supabase={supabase}
+      driverAccessCodes={driverAccessCodes}
+    />
+  );
+  if (phoneLayout) {
     if (!isHydrated) {
       return <div style={appShellStyle}><div style={pageContainerStyle}><div data-brl-surface="section" style={sectionCardStyle}>Loading mobile league data...</div></div></div>;
     }
@@ -7932,6 +7858,8 @@ export default function App() {
         paymentCompliance={paymentComplianceSummary}
         startParkRequests={startParkRequests}
         driverRecruitingInterest={driverRecruitingInterest}
+        standingsPage={cupStandingsPage}
+        championshipDrivers={season2Championship?.drivers}
         onApplyTeamTransaction={applyOwnerPortalTeamTransaction}
       />
     );
@@ -8071,6 +7999,11 @@ export default function App() {
   }
   if (path === "/admin/interviews") return adminPage(<InterviewsPage drivers={drivers} arcaDrivers={activeSeason?.arcaDrivers || arcaDrivers} tracks={tracks} arcaTracks={arcaTracks} seasons={seasons} activeSeasonId={activeSeasonId} />);
   if (path === "/admin/votes") return adminPage(<AdminVotingPage drivers={visibleDrivers} />);
+  if (path.startsWith("/race/")) {
+    const raceName = decodeURIComponent(rawPath.split("/")[2] || "");
+    const race = raceHistory.find(result => result.raceName === raceName);
+    return withUniversalShell(<MobileRaceRecapPage race={race} go={(to) => window.location.assign(to)} />);
+  }
   // Team detail page
   if (path.startsWith("/team/")) {
     const abbr = decodeURIComponent(rawPath.replace(/^\/team\//i, "").split("/")[0]);
@@ -8181,10 +8114,10 @@ export default function App() {
       <InSeasonTournamentPage drivers={visibleDrivers} raceHistory={raceHistory} />
     );
   }
-  if (path === "/" || path === "/standings") return withLeagueStatusWidget(<StandingsPage drivers={season2Championship?.drivers || visibleDrivers} season2Championship={season2Championship} teams={teamStandings} manufacturerStandings={manufacturerStandings} seasonName={activeSeason?.name || ""} tracks={tracks} raceHistory={raceHistory} supabase={supabase} driverAccessCodes={driverAccessCodes} />);
+  if (path === "/" || path === "/standings") return withLeagueStatusWidget(cupStandingsPage);
   if (path === "/overlay/ticker" || viewMode === "overlay-ticker") return <TickerOverlay drivers={visibleDrivers} teams={teamStandings} raceHistory={raceHistory} preview={viewMode === "overlay-ticker"} seasonName={activeSeason?.name || ""} />;
   if (path !== "/admin") {
-    return withLeagueStatusWidget(<StandingsPage drivers={season2Championship?.drivers || visibleDrivers} season2Championship={season2Championship} teams={teamStandings} manufacturerStandings={manufacturerStandings} seasonName={activeSeason?.name || ""} tracks={tracks} raceHistory={raceHistory} supabase={supabase} driverAccessCodes={driverAccessCodes} />);
+    return withLeagueStatusWidget(cupStandingsPage);
   }
   return (
     <AdminPortal
