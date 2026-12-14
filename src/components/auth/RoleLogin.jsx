@@ -1,4 +1,5 @@
 import React, {useEffect,useState} from "react";
+import {PasskeyLogin} from "./Passkeys";
 import JoinRequestForm from "./JoinRequestForm";
 import {loginToLeague} from "../../lib/leagueAuth";
 import {supabase} from "../../lib/supabase";
@@ -35,7 +36,7 @@ export default function RoleLogin({next="/career"}) {
  const waiting=ticket&&['pending','revoking','waiting_for_acceptance'].includes(ticketStatus);
  if(restoring)return <main className="career-auth"><p role="status">Restoring your saved login…</p></main>;
  return <main className="career-auth"><nav className="career-actions" aria-label="Account access"><button aria-pressed={!register} onClick={()=>setRegister(false)}>Login</button><button aria-pressed={register} onClick={()=>setRegister(true)}>Register</button></nav>
- {register?<><h1>Join the league</h1><JoinRequestForm/></>:<><h1>League login</h1><form className="career-form" onSubmit={async e=>{e.preventDefault();if(checking||mode==="pending"||(mode==="setup"&&!setup))return;setBusy(true);setError("");setStatus("");try{
+ {register?<><h1>Join the league</h1><JoinRequestForm/></>:<><h1>League login</h1><PasskeyLogin {...{next,busy,setBusy}}/><form className="career-form" onSubmit={async e=>{e.preventDefault();if(checking||mode==="pending"||(mode==="setup"&&!setup))return;setBusy(true);setError("");setStatus("");try{
   if(setup){if(password!==confirm)throw Error("Passwords do not match.");const done=await passwordAction({action:"complete",...ticket,password});forgetPasswordTicket(identity);setTicket(null);setTicketStatus("");setMode("password");setPassword("");setConfirm("");setStatus(done.message);return;}
   const result=await loginToLeague({gamertag:legacy?undefined:identity.trim(),driverNumber:legacy?identity.trim():undefined,password});if(!result.success)throw Error(result.error);const dest=result.session?.agreementRequired?`/user-agreement?next=${encodeURIComponent(next)}`:next;window.location.assign(dest.startsWith("/")&&!dest.startsWith("//")?dest:"/career");
  }catch(e){setError(e.message);}finally{setBusy(false);}}}>
