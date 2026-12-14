@@ -68,3 +68,21 @@ main.rr2 :is(input:not([type=checkbox]),select){font-size:16px;padding:7px}
 .rr2 .rr-line{flex-wrap:wrap;gap:5px}
 .rr2 footer button:last-child{flex:1}
 }
+
+/* Keep selection visible under the admin portal's important button rules. */
+main.rr2 .rr-choices button[data-choice][aria-pressed]{
+ background:transparent!important;color:#333b48!important;border:2px solid transparent!important;
+ transition:none;position:relative
+}
+main.rr2 .rr-choices button[data-choice][aria-pressed=false]:hover{border-color:#8893a4!important}
+main.rr2 .rr-choices button[data-choice][aria-pressed=true]{
+ background:var(--choice,#465167)!important;color:#fff!important;border-color:var(--choice,#465167)!important;
+ text-decoration:underline;text-underline-offset:4px;font-weight:800
+}
+main.rr2 button[data-choice=finished]{--choice:#096447}
+main.rr2 button[data-choice=dnf]{--choice:#bd1225}
+main.rr2 button[data-choice=did_not_start]{--choice:#865000}
+main.rr2 nav button[aria-current=step]{background:#17191e!important;color:white!important}
+main.rr2 input[aria-invalid=true]{border:2px solid #bd1225!important;background:#fff0ef!important;color:#8c0c1a!important;scroll-margin:120px}
+main.rr2 .rr-errors{padding:12px;border-radius:10px}
+main.rr2 .rr-errors button{display:block;margin-top:6px;text-align:left;white-space:normal}
