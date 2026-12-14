@@ -3561,7 +3561,6 @@ function MobileLeagueApp({
   path,
   rawPath,
   drivers = [],
-  season2Championship = null,
   teams = [],
   manufacturerStandings = [],
   seasonName = "",
@@ -3578,7 +3577,7 @@ function MobileLeagueApp({
   onApplyTeamTransaction = () => {},
 }) {
   const go = (to) => { window.dispatchEvent(new CustomEvent("brl:navigate", { detail: to })); };
-  const sortedDrivers = season2Championship?.drivers || [...drivers].sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0));
+  const sortedDrivers = [...drivers].sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0));
   const sortedTeams = [...teams].sort((a, b) => (b.points || 0) - (a.points || 0));
   const sortedManufacturers = [...manufacturerStandings].sort((a, b) => (b.points || 0) - (a.points || 0));
   const upcomingRace = getUpcomingRaceByDate(tracks || []);
@@ -3981,7 +3980,7 @@ function MobileLeagueApp({
 
         {mobileStandingsTab === "drivers" && (
           <>
-            <MobileStandingsList drivers={sortedDrivers} showChaseCutline={Boolean(season2Championship)} go={go} />
+            <MobileStandingsList drivers={sortedDrivers} go={go} />
           </>
         )}
 
@@ -4694,29 +4693,18 @@ function MobileHero({ kicker, title, subtitle }) { return <section style={mobile
 function MobileCard({ children }) { return <section data-brl-surface="section" style={mobileCardStyle}>{children}</section>; }
 function MobileAction({ label, onClick, secondary = false }) { return <button type="button" onClick={onClick} style={{ ...mobileActionStyle, background: secondary ? "#111827" : "#d4af37", color: secondary ? "#ffffff" : "#111111", borderColor: secondary ? "#263244" : "#d4af37" }}>{label}</button>; }
 function MobileStatGrid({ items }) { return <div style={mobileStatGridStyle}>{items.map(([label, value]) => <div data-brl-surface="stat" key={label} style={mobileStatCardStyle}><div style={{ color: "#6e6e73", fontSize: 11, fontWeight: 900, textTransform: "uppercase" }}>{label}</div><strong style={{ fontSize: 20 }}>{value}</strong></div>)}</div>; }
-function MobileStandingsList({ drivers, showChaseCutline, go }) {
-  return (
-    <div>
-      {drivers.map((driver, index) => (
-        <React.Fragment key={driver.id || `${driver.number}-${driver.name}`}>
-          {showChaseCutline && index === 16 && (
-            <div style={{ background: "#a71920", color: "white", padding: 8, textAlign: "center", fontWeight: 900 }}>
-              CHASE CUTLINE — TOP 16
-            </div>
-          )}
-          <button type="button" onClick={() => go(`/driver/${driver.number}`)} style={mobileDriverCardStyle}>
-            <div style={mobileRankStyle}>{index + 1}</div>
-            {renderTeamBadge(driver.team || "Independent", 32)}
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <strong style={{ display: "block", overflowWrap: "anywhere" }}>#{driver.number} {driver.name}</strong>
-              <span style={{ color: "#6e6e73", fontSize: 12 }}>{[getTeamIdentifier(driver.team || "Independent"), driver.manufacturer].filter(Boolean).join(" • ")}</span>
-            </div>
-            <div style={mobilePointsStyle}>{driver.points || 0}<span style={{ display: "block", fontSize: 10, color: "#6e6e73" }}>PTS</span></div>
-          </button>
-        </React.Fragment>
-      ))}
-    </div>
-  );
+function MobileStandingsList({ drivers, go }) {
+  return <div>{drivers.map((driver, index) => (
+    <button type="button" key={driver.id || `${driver.number}-${driver.name}`} onClick={() => go(`/driver/${driver.number}`)} style={mobileDriverCardStyle}>
+      <div style={mobileRankStyle}>{index + 1}</div>
+      {renderTeamBadge(driver.team || "Independent", 32)}
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <strong style={{ display: "block", overflowWrap: "anywhere" }}>#{driver.number} {driver.name}</strong>
+        <span style={{ color: "#6e6e73", fontSize: 12 }}>{[getTeamIdentifier(driver.team || "Independent"), driver.manufacturer].filter(Boolean).join(" • ")}</span>
+      </div>
+      <div style={mobilePointsStyle}>{driver.points || 0}<span style={{ display: "block", fontSize: 10, color: "#6e6e73" }}>PTS</span></div>
+    </button>
+  ))}</div>;
 }
 function MobileSectionTitle({ children }) { return <h2 style={{ fontSize: 16, margin: "20px 2px 10px", color: "#1d1d1f", fontWeight: 950 }}>{children}</h2>; }
 
@@ -7905,11 +7893,11 @@ export default function App() {
   if(path==="/admin/manufacturer-leases")return adminPage(<NumberLeaseAdmin/>);
   if(path==="/admin/appeals")return adminPage(<AppealsPage staffMode/>);
   if(path==="/admin/broadcasts")return adminPage(<LeagueBroadcastSettings/>);
-  if(path==="/admin/race-recorder")return !isHydrated?accessPage(<p role="status">Loading league data…</p>):adminPage(<RaceRecorderPage access={verifiedAccess} drivers={visibleDrivers} tracks={tracks} activeSeasonId={activeSeasonId} raceHistory={raceHistory}/>);
+  if(path==="/admin/race-recorder")return !isHydrated?accessPage(<p role="status">Loading league data…</p>):adminPage(<RaceRecorderPage onPublish={approveRaceSubmission} access={verifiedAccess} drivers={visibleDrivers} tracks={tracks} activeSeasonId={activeSeasonId} raceHistory={raceHistory}/>);
   if(path==="/admin/messages")return adminPage(<LeagueMessageCenter drivers={visibleDrivers} session={verifiedAccess} staffMode/>);
   if(path==="/admin/development-requests")return adminPage(<DevelopmentRequestsPage leagueState={{drivers:visibleDrivers,teams:teamStandings}} currentUser={verifiedAccess} isAdmin supabase={supabase} go={to=>{window.location.href=to;}}/>);
   if(path==="/admin/driver-market")return adminPage(<DriverMarketPage drivers={visibleDrivers} raceHistory={raceHistory} startParkRequests={startParkRequests} interestRows={driverRecruitingInterest} supabase={supabase} staffMode/>);
-  if (path === "/race-recorder") return accessPage(canSeeRoute(verifiedAccess,path) ? <RaceRecorderPage access={verifiedAccess} drivers={visibleDrivers} tracks={tracks} activeSeasonId={activeSeasonId} raceHistory={raceHistory} /> : <p>Race Recorder access is required.</p>, "Race Recorder");
+  if (path === "/race-recorder") return accessPage(canSeeRoute(verifiedAccess,path) ? <RaceRecorderPage onPublish={approveRaceSubmission} access={verifiedAccess} drivers={visibleDrivers} tracks={tracks} activeSeasonId={activeSeasonId} raceHistory={raceHistory} /> : <p>Race Recorder access is required.</p>, "Race Recorder");
   if (!canSeeRoute(verifiedAccess,path)) return accessPage(verifiedAccess?.userId ? <p>Your roles do not include access to this page.</p> : <RoleLogin next={path} />);
   if ((!isMobileViewport || forceDesktop) && ["/owners","/compare"].includes(path)) return withUniversalShell(<LeagueComparisonPage drivers={visibleDrivers} teams={teamStandings} />);
   if (["/team-hq","/owner","/hq","/teamhq"].includes(path) && !canSeeRoute(verifiedAccess,"/team-hq")) return <p>Owner access is required. <a href="/owners">Compare teams and drivers</a></p>;
@@ -7931,7 +7919,6 @@ export default function App() {
         path={path}
         rawPath={rawPath}
         drivers={visibleDrivers}
-        season2Championship={season2Championship}
         teams={teamStandings}
         manufacturerStandings={manufacturerStandings}
         seasonName={activeSeason?.name || ""}
