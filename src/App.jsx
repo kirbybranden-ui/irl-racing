@@ -7959,7 +7959,7 @@ export default function App() {
   }
   if (path === "/admin/stories" || path === "/stories") return adminPage(<StoriesAdminPage />);
   if (path === "/admin/live-control") {
-  return adminPage(<LiveControlPanel />);
+  return adminPage(<><StreamPage />{verifiedAccess?.isSuperAdmin && <LeagueBroadcastSettings/>}</>);
 }
   if (path === "/streams" || path === "/stream") {
   // Build next race from the schedule date and roll after 10:00 PM Eastern on race day.
