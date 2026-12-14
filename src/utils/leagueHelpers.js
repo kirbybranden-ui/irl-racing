@@ -1,3 +1,4 @@
+import { championship, SEASON2 } from "./season2Championship.mjs";
 import { defaultRaces } from "../data/races";
 import {
   dedupeDriversByNumber,
@@ -213,6 +214,17 @@ export function makeLeagueStateSignature({ seasons = [], activeSeasonId = "", tr
 }
 
 export function normalizeLoadedLeagueState(savedState, patchMissingDriversFn = null) {
+  // Use the same page and scoring model without rebuilding a private roster
+  // from the deliberately limited public race results.
+  if (savedState?.publicStandings && !savedState.seasons) {
+    const {id,name,drivers,history,tracks}=savedState.publicStandings;
+    if(!id || ![drivers,history,tracks].every(Array.isArray))return null;
+    const registeredTeams=Object.fromEntries(drivers.filter(d=>d.team && !d.retired)
+      .map(d=>[d.team,{manufacturer:d.manufacturer}]));
+    const roster=id===SEASON2?championship(drivers,history,tracks).drivers:drivers;
+    const season={id,name,drivers:roster,raceHistory:history,positions:{},stage1:{},stage2:{},stage3:{}};
+    return {seasons:[season],activeSeasonId:id,tracks,registeredTeams,customTeamBranding:{}};
+  }
   if (!isUsableLeagueState(savedState)) return null;
 
   let cleanSeasons = savedState.seasons.map((season, index) =>
