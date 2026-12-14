@@ -1,197 +1,70 @@
-/* Scoped to the Season 2 recorder; no global theme changes. */
-.brl-race-draft .brl-race-steps,
-.brl-race-draft .brl-race-filters {
-  display: grid;
-  align-items: stretch;
-  gap: 12px;
-}
-.brl-race-draft .brl-race-steps {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.brl-race-draft .brl-race-filters {
-  grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
-}
-.brl-race-draft .brl-race-steps > button,
-.brl-race-draft .brl-race-filters > :is(input, select, button),
-.brl-race-draft .brl-race-settings-fields select {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 10px 12px;
-  font: inherit;
-  font-size: 14px;
-}
-.brl-race-draft .brl-race-steps > button,
-.brl-race-draft .brl-race-filters > button { font-weight: 700; white-space: normal; }
-.brl-race-draft .brl-race-steps > button:disabled { opacity: 1; background: #b91c1c; color: white; }
-.brl-race-draft select {
-  border: 1px solid #b8b8b8;
-  border-radius: 6px;
-  background: #fff;
-  color: #17191c;
-}
-.brl-race-draft td select {
-  min-height: 40px;
-  min-width: 150px;
-  padding: 8px 10px;
-  font-size: 14px;
-}
-.brl-race-draft .brl-race-settings-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 12px;
-  align-items: end;
-  margin-top: 16px;
-}
-.brl-race-draft .brl-race-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
-.brl-race-draft .brl-race-actions > button { min-height: 44px; margin: 0; padding: 10px 20px; }
-@media (max-width: 1100px) {
-  .brl-race-draft .brl-race-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .brl-race-draft .brl-race-filters > input { grid-column: 1 / -1; }
-}
-@media (max-width: 650px) {
-  .brl-race-draft .brl-race-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .brl-race-draft .brl-race-settings-fields { grid-template-columns: minmax(0, 1fr); }
-  .brl-race-draft .brl-race-actions > button { flex: 1 1 100%; }
-}
-
-.brl-race-draft .brl-race-table-wrap { overflow-x: auto; }
-.brl-race-draft .brl-race-table { width: 100%; min-width: 650px; }
-
-@media (max-width: 760px) {
-  .brl-race-draft.brl-recorder-phone {
-    margin: 0 auto !important;
-    padding: 4px 0 16px !important;
-    color: #17191c;
-    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  }
-  .brl-recorder-phone h1 {
-    margin: 4px 0 6px;
-    font-size: clamp(27px, 8vw, 36px);
-    line-height: 1.12;
-    overflow-wrap: anywhere;
-  }
-  .brl-recorder-phone .brl-race-steps {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2px;
-    padding: 4px !important;
-    border: 0 !important;
-    background: #e5e7eb;
-  }
-  .brl-recorder-phone .brl-race-steps > button {
-    padding: 4px 2px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: #282c33;
-    font-size: 12px;
-  }
-  .brl-recorder-phone .brl-race-steps > button[aria-current="step"] {
-    background: #fff;
-    color: #a41d2a;
-    box-shadow: 0 1px 4px #0002;
-  }
-  .brl-recorder-phone .brl-race-filters,
-  .brl-recorder-phone .brl-race-settings {
-    padding: 10px !important;
-    border: 1px solid #d5d8de !important;
-    background: #f7f8fa;
-  }
-  .brl-recorder-phone :is(select, input:not([type="checkbox"])),
-  .brl-race-picker select {
-    min-height: 44px;
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 8px 10px;
-    border: 1px solid #adb2bc;
-    border-radius: 10px;
-    background: #fff;
-    color: #17191c;
-    font: inherit;
-    font-size: 16px;
-  }
-  .brl-recorder-list {
-    display: grid;
-    gap: 12px;
-  }
-  .brl-recorder-card {
-    min-width: 0;
-    padding: 14px;
-    border: 1px solid #d5d8de;
-    border-radius: 16px;
-    background: #fff;
-  }
-  .brl-recorder-card header {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .brl-recorder-card header h2 {
-    margin: 0;
-    font-size: 18px;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-  .brl-recorder-card header div span,
-  .brl-recorder-card small { color: #4b5563; font-size: 13px; }
-  .brl-recorder-number {
-    padding: 7px 9px;
-    border-radius: 10px;
-    background: #f5e7e9;
-    color: #921b26;
-    font-weight: 800;
-  }
-  .brl-recorder-card label { font-weight: 650; }
-  .brl-recorder-card label > :is(select, input[type="number"]) { display: block; margin-top: 4px; }
-  .brl-recorder-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
-    gap: 10px;
-    margin-top: 10px;
-  }
-  .brl-recorder-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 44px;
-    border-top: 1px solid #e5e7eb;
-    margin-top: 10px;
-  }
-  .brl-recorder-toggle input {
-    appearance: none;
-    width: 48px;
-    height: 28px;
-    margin: 0;
-    border: 1px solid #8b919a;
-    border-radius: 20px;
-    background: #d6d9df;
-  }
-  .brl-recorder-toggle input::before {
-    content: "";
-    display: block;
-    width: 22px;
-    height: 22px;
-    margin: 2px;
-    border-radius: 50%;
-    background: #fff;
-    box-shadow: 0 1px 3px #0004;
-  }
-  .brl-recorder-toggle input:checked { background: #a41d2a; border-color: #a41d2a; }
-  .brl-recorder-toggle input:checked::before { transform: translateX(20px); }
-  .brl-recorder-card input:disabled { opacity: .55; }
-  .brl-recorder-phone .brl-race-actions button {
-    flex: 1 1 100%;
-    min-height: 48px;
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: 750;
-  }
+main.rr2{--ink:#17191e;--red:#c21226;--line:#dfe1e6;max-width:1080px;margin:auto;padding:20px clamp(10px,3vw,32px) 36px;color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#f6f5f2;border-radius:18px;overflow-wrap:anywhere}
+.rr2 *{box-sizing:border-box;min-width:0}
+.rr2 :is(header,.rr-line,.rr-hero,footer,article,.rr-driver,.rr-fields,.rr-choices,.rr-count,nav,nav button,.rr-toggle){display:flex;align-items:center;gap:12px}
+.rr2 :is(header,.rr-line,.rr-hero){justify-content:space-between}
+.rr2 header{margin-bottom:15px;flex-wrap:wrap}
+.rr2 header small,.rr2 .rr-hero small{font:850 11px system-ui;letter-spacing:.12em;text-transform:uppercase}
+.rr2 header small{color:var(--red)}
+[data-brl-theme] main.rr2 :is(h1,h2){margin:0;color:inherit;font:850 21px/1.16 system-ui;letter-spacing:-.04em;text-transform:none}
+[data-brl-theme] main.rr2 h1{font-size:clamp(26px,4vw,38px);font-style:italic;text-transform:uppercase}
+.rr2 label{font:700 13px system-ui}
+main.rr2 :is(input:not([type=checkbox]),select,button){min-height:44px;max-width:100%;font:650 14px system-ui;border:1px solid #d3d6dc;border-radius:10px;padding:8px 11px;background:white;color:var(--ink);box-shadow:none;cursor:pointer;text-transform:none;letter-spacing:normal}
+.rr2 input[type=checkbox]{width:20px;height:20px;accent-color:var(--red);flex:none}
+.rr2 header select{display:block;width:100%;margin-top:4px}
+.rr2 .rr-hero{background:linear-gradient(115deg,#121318 28%,transparent),repeating-linear-gradient(118deg,#fff1 0 2px,transparent 2px 15px),linear-gradient(115deg,#15161a 43%,#6a0b17);color:#fff;border-top:4px solid #e21a30;border-radius:16px;padding:23px 20px}
+[data-brl-theme] main.rr2 .rr-hero h2{font-size:clamp(23px,3vw,33px);margin-top:5px}
+.rr2 .rr-count{flex:none;gap:0}
+.rr2 .rr-count div{width:82px;text-align:center;font-size:13px}
+.rr2 .rr-count div+div{border-left:1px solid #fff4}
+.rr2 .rr-count b{display:block;font-size:24px;line-height:1.2}
+.rr2 nav,.rr2 .rr-panel{border:1px solid var(--line);background:white;border-radius:16px;margin:14px 0}
+.rr2 nav{padding:5px;gap:4px;scroll-margin-top:90px}
+main.rr2 nav button{flex:1;border:none;justify-content:center;gap:7px;font-weight:750}
+.rr2 nav b{border-radius:50%;background:#eaecef;display:grid;place-items:center;width:24px;height:24px;font-size:12px}
+main.rr2 nav button[aria-current]{background:var(--ink);color:white}
+.rr2 nav [aria-current] b{background:var(--red)}
+.rr2 .rr-panel{padding:20px}
+.rr2 p{font:450 14px/1.5 system-ui;color:#515766;margin:7px 0 14px}
+.rr2 .rr-line small,.rr2 .rr-ok{color:#106649;font-weight:700}
+.rr2 .rr-line span,.rr2 .rr-driver small{display:block;color:#616776;font-size:13px}
+.rr2 .rr-filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin:12px 0}
+.rr2 .rr-line{margin:4px 0 12px}
+.rr2 article{border-top:1px solid var(--line);padding:12px 0;justify-content:space-between}
+.rr2 .rr-driver{flex:1;gap:10px}
+.rr2 .rr-driver>b{background:#191a20;color:white;font:bold italic 16px system-ui;min-width:54px;text-align:center;padding:9px 5px;border-radius:9px}
+.rr2 .rr-choices{gap:4px;background:#f1f2f5;border-radius:12px;padding:3px}
+main.rr2 .rr-choices button{border:none;background:transparent;min-width:78px}
+main.rr2 .rr-choices button[aria-pressed=true]{background:#4a5060;color:white}
+main.rr2 [data-choice=finished][aria-pressed=true]{background:#d6f6e6;color:#075939}
+main.rr2 [data-choice=dnf][aria-pressed=true]{background:var(--red);color:white}
+main.rr2 [data-choice=did_not_start][aria-pressed=true]{background:#ffecc1;color:#734300}
+.rr2 .rr-fields input[type=number]{display:block;width:80px;text-align:center;margin-top:3px}
+.rr2 .rr-toggle{min-height:44px;gap:3px}
+.rr2 .rr-pts{min-width:60px;text-align:right;color:#a40e20}
+.rr2 .rr-summary{font-size:14px}
+main.rr2 [aria-invalid=true],main.rr2 [role=alert]{background:#fff0ef;color:#a40e20;border:1px solid #cd1c29}
+.rr2 [role=alert]{padding:12px;border-radius:10px;margin:10px 0}
+.rr2 footer{position:sticky;bottom:0;background:#f6f5f2f5;padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:3;justify-content:flex-end;border-top:1px solid var(--line)}
+main.rr2 footer button:last-child{background:var(--red);color:white;min-width:190px;border:0}
+main.rr2 button:disabled{opacity:.55;cursor:default}
+main.rr2 :focus-visible{outline:3px solid #3582df;outline-offset:1px}
+@media(max-width:760px){
+.rr2 header label{width:100%}
+.rr2 .rr-hero{display:block;padding:15px}
+.rr2 .rr-count{margin-top:14px;padding-top:12px;border-top:1px solid #fff4}
+.rr2 .rr-count div{width:25%;font-size:12px}
+main.rr2 nav button{flex-direction:column;padding:6px 0;font-size:clamp(11px,3vw,13px);gap:4px}
+.rr2 .rr-panel{padding:13px}
+.rr2 .rr-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rr2 article{flex-wrap:wrap;gap:8px}
+.rr2 .rr-driver{flex:1 1 65%}
+.rr2 .rr-pts{order:1}
+.rr2 article :is(.rr-choices,.rr-fields,.rr-summary){width:100%;order:2;gap:3px}
+main.rr2 .rr-choices button{flex:1;min-width:0;padding:6px 0;font-size:13px}
+main.rr2 :is(input:not([type=checkbox]),select){font-size:16px;padding:7px}
+.rr2 .rr-fields{justify-content:space-between}
+.rr2 .rr-fields label{font-size:12px}
+.rr2 .rr-fields input[type=number]{width:65px;max-width:100%}
+.rr2 .rr-line{flex-wrap:wrap;gap:5px}
+.rr2 footer button:last-child{flex:1}
 }
