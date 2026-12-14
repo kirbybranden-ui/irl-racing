@@ -1,0 +1,57 @@
+@media (max-width:768px){
+.brl-mobile__content:has(.mp-pass)>:is(.brl-mobile__eyebrow,.brl-mobile__title-row,.brl-mobile__session){display:none!important}
+.media-requirements-hub:has(.mp-pass){--edge:#dedfe3;--ink:#17191f;--link:#b21122;color:var(--ink);padding-bottom:28px;overflow-wrap:anywhere;font-family:system-ui,sans-serif}
+.media-requirements-hub *{box-sizing:border-box;min-width:0}
+.mp-title,.mp-id,.mp-next,.mp-desk{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mp-title{min-height:56px;margin:2px 0}
+[data-brl-theme] .mp-title h1{margin:0;font:italic 950 clamp(21px,6.4vw,29px)/1.1 system-ui!important;letter-spacing:-.05em;text-transform:uppercase}
+[data-brl-theme] .mp-title a,[data-brl-theme] .mp-desk button{display:inline-flex;align-items:center;min-height:44px;color:var(--link)!important;font:750 13px system-ui!important;text-decoration:none;background:none!important;box-shadow:none!important;padding:0!important;white-space:nowrap}
+.mp-pass{padding:16px;border-radius:17px;border-top:4px solid var(--brl-team-accent,#cf1425);background:linear-gradient(115deg,#141519 35%,transparent),repeating-linear-gradient(118deg,#fff1 0 2px,transparent 2px 15px),linear-gradient(115deg,#15161a 45%,var(--brl-team-dark,#580a16));color:white}
+.mp-pass small{display:block;font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:800;color:#dddfe5}
+.mp-id strong{display:block;font:850 clamp(18px,5.7vw,28px)/1.2 system-ui;letter-spacing:-.035em;margin-top:4px}
+.mp-id b{font:italic 950 clamp(30px,10vw,54px)/1 system-ui;letter-spacing:-.07em;flex:none}
+.mp-team{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:14px}
+.mp-team img{width:38px;height:28px;object-fit:contain;background:white;padding:2px;border-radius:6px}
+.mp-next{border-top:1px solid #ffffff42;padding-top:12px;margin-top:13px;font-size:15px;line-height:1.4}
+.mp-next time{font-size:13px;font-weight:750;background:#ffffff1c;border:1px solid #ffffff40;border-radius:8px;padding:7px 10px;white-space:nowrap;flex:none}
+[data-brl-theme] .media-requirements-hub>nav{background:#fff;border:1px solid var(--edge);border-radius:15px;padding:4px;margin:12px 0 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+[data-brl-theme] .media-requirements-hub>nav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;font:700 clamp(12px,3.2vw,14px) system-ui;min-height:62px;border-radius:11px!important;color:#202129!important;background:white!important;padding:6px 1px;box-shadow:none!important}
+[data-brl-theme] .media-requirements-hub>nav button[aria-pressed=true]{background:var(--ink)!important;color:white!important}
+.media-requirements-hub .brl-ai-media{padding:0}
+.mp-desk{min-height:50px}
+[data-brl-theme] .mp-desk h2,[data-brl-theme] .media-requirements-upload h2{font:850 20px system-ui!important;letter-spacing:-.04em;margin:0}
+.media-requirements-hub :is(.brl-ai-start,.media-requirements-upload,.brl-ai-conversation,.brl-ai-history){display:grid;grid-template-columns:minmax(0,1fr);padding:16px;gap:13px;background:white;border:1px solid var(--edge);border-radius:16px;margin:0 0 14px;scroll-margin-top:90px}
+.media-requirements-hub .media-requirements-upload{margin-top:14px}
+.media-requirements-hub :is(label,select,input,textarea){max-width:100%;width:100%}
+.media-requirements-hub :is(select,textarea,input:not([type=checkbox],[type=radio])){font:500 16px system-ui!important;border:1px solid #c7cbd3;border-radius:10px;min-height:48px;background:#fafafc;color:var(--ink);padding:10px}
+.media-requirements-hub input[type=file]::file-selector-button{background:#e4e6eb;color:#191a20;border:0;border-radius:7px;padding:9px;font-weight:700;margin-right:8px}
+.media-requirements-hub .brl-ai-start p.brl-ai-notice{padding:0;font:400 14px/1.45 system-ui;margin:0}
+[data-brl-theme] .media-requirements-hub :is(.brl-ai-start,.media-requirements-upload)>button{width:100%;background:#bb1222!important;color:white!important;border:0;border-radius:11px!important;min-height:49px;font:750 15px system-ui;justify-self:stretch}
+.media-requirements-hub button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.media-requirements-hub .brl-ai-history-row{padding:12px 2px;gap:8px}
+.media-requirements-hub .brl-ai-history-row span:last-child{flex:none}
+.media-requirements-hub .brl-ai-transcript{max-height:45dvh;padding:0}
+.media-requirements-hub .brl-ai-turn{background:#f3f4f6;padding:12px;border:none;border-radius:12px 12px 12px 2px;margin:6px 0 12px}
+.media-requirements-hub .brl-ai-turn--user{background:#1b1d23;color:white;margin-left:auto;border-radius:12px 12px 2px 12px}
+.media-requirements-hub .brl-ai-turn p{font-size:15px;line-height:1.5}
+.media-requirements-hub .brl-ai-conversation-heading{flex-wrap:wrap}
+.media-requirements-hub .brl-ai-actions button{flex:1 1 120px;border-radius:10px;padding:10px}
+.mp-voting>div{padding:12px 0!important;min-height:0!important;background:none!important}
+.mp-voting>div>div{padding:0!important}
+.mp-voting div[style*="min-width: 340px"]{min-width:0!important;width:100%!important}
+.mp-voting input:is([type=radio],[type=checkbox]){width:auto}
+}
+@media(max-width:768px){
+[data-brl-theme] .media-requirements-hub .brl-ai-media form.brl-ai-start{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  background:#fff!important;border:1px solid #dedfe3!important;border-radius:16px!important;
+  padding:14px!important;margin:0 0 14px!important;gap:10px!important
+}
+[data-brl-theme] .media-requirements-hub .brl-ai-start :is(label,select){margin:0!important}
+[data-brl-theme] .media-requirements-hub .brl-ai-start select{margin-top:5px!important;padding:8px!important;min-height:44px!important}
+[data-brl-theme] .media-requirements-hub .brl-ai-start .brl-ai-notice{order:2;border:none!important;margin:0!important;padding:0!important;font-size:13px!important}
+[data-brl-theme] .media-requirements-hub .brl-ai-start button{margin:0!important}
+[data-brl-theme] .mp-voting>div>div>div:first-child{background:white!important;border:1px solid #dedfe3!important;border-radius:16px!important;padding:16px!important;margin-bottom:12px!important}
+[data-brl-theme] .mp-voting h1{font-size:21px!important}
+[data-brl-theme] .mp-voting button{border-radius:10px!important}
+}
