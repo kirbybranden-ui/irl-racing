@@ -1,85 +1,153 @@
-import './Season2RaceDraft.css';
-import useIsMobile from '../mobile/useIsMobile';
+import React,{useState,useMemo,useEffect,useRef} from 'react';
 import {supabase} from '../lib/supabase';
-import React,{useState,useMemo,useEffect} from 'react';
 import {emptyRow,finalizeDraft,chooseRace,seasonId} from '../utils/raceDraft.mjs';
 import {scoreEntry} from '../utils/season2RaceScoring.mjs';
-const statuses=[['unmarked','Unmarked'],['finished','Finished'],['dnf','DNF'],['did_not_start','Present — DNS'],['absent','Absent']];
-const fields=['finishPos','stage1Pos','stage2Pos','stage3Pos'];
-const box={padding:16,border:'1px solid #555',borderRadius:12,marginBottom:12};
-function MobileDriverEntry({ driver, row, step, stages, points, onEdit }) {
-  const started = ['finished', 'dnf'].includes(row.status);
-  return (
-    <article className="brl-recorder-card" aria-label={`#${driver.number} ${driver.name}`}>
-      <header>
-        <span className="brl-recorder-number">#{driver.number}</span>
-        <div><h2>{driver.name}</h2>{driver.team && <span>{driver.team}</span>}</div>
-        {step >= 2 && <strong>{points ?? '—'} <small>PTS</small></strong>}
-      </header>
-      <label className="brl-recorder-attendance">
-        Attendance
-        <select value={row.status} onChange={event => onEdit('status', event.target.value)}>
-          {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-      {step === 1 && (
-        <>
-          <label className="brl-recorder-toggle">
-            Pole position
-            <input type="checkbox" role="switch" checked={row.pole} disabled={['unmarked', 'absent'].includes(row.status)} onChange={event => onEdit('pole', event.target.checked)} />
-          </label>
-          <div className="brl-recorder-fields">
-            {fields.slice(1, stages + 1).map((field, index) => (
-              <label key={field}>
-                Stage {index + 1}
-                <input type="number" inputMode="numeric" min="1" max="10" placeholder="—" disabled={!started} value={row[field] ?? ''} onChange={event => onEdit(field, event.target.value)} />
-              </label>
-            ))}
-          </div>
-        </>
-      )}
-      {step >= 2 && (
-        <>
-          <div className="brl-recorder-fields">
-            <label>Finish position<input type="number" inputMode="numeric" min="1" max="40" placeholder="—" disabled={!started} value={row.finishPos ?? ''} onChange={event => onEdit('finishPos', event.target.value)} /></label>
-            <label>Penalty points<input type="number" inputMode="numeric" min="0" value={row.penaltyPoints} onChange={event => onEdit('penaltyPoints', event.target.value)} /></label>
-          </div>
-          <label className="brl-recorder-toggle">
-            Fastest lap
-            <input type="checkbox" role="switch" checked={row.fastestLap} disabled={row.status !== 'finished'} onChange={event => onEdit('fastestLap', event.target.checked)} />
-          </label>
-        </>
-      )}
-    </article>
-  );
-}
+import './Season2RaceDraft.css';
 
+const labels={finished:'Present',absent:'Absent',dnf:'DNF',did_not_start:'DNS'};
+const steps=['Field','Stages','Finish','Review'];
+const starter=r=>['finished','dnf'].includes(r.status);
+const fields=['finishPos','stage1Pos','stage2Pos','stage3Pos'];
+function updateStatus(r,status){
+ const next={...r,status,penaltyPoints:0};
+ if(!starter(next))fields.forEach(f=>next[f]='');
+ if(status!=='finished')next.fastestLap=false;
+ if(status==='absent')next.pole=false;
+ return next;
+}
+function restore(key,eligible,rosterKey,track){
+ const base={rows:eligible.map(emptyRow),stages:Number(track.stageCount)||2,notice:''};
+ try{
+  const saved=JSON.parse(localStorage.getItem(key)||localStorage.getItem(key.replace('draft-v2','draft-v1')));
+  if(!saved)return base;
+  if(saved.rosterKey!==rosterKey||saved.race!==track.name||!Array.isArray(saved.rows))return {...base,notice:'Roster changed. Check the new starting list.'};
+  const rows=base.rows.map(fresh=>{
+   const old=saved.rows.find(r=>String(r.driverId)===fresh.driverId);
+   if(!old)return fresh;
+   const row={...fresh,pole:!!old.pole,fastestLap:!!old.fastestLap};
+   fields.forEach(f=>row[f]=old[f]??'');
+   return updateStatus(row,Object.hasOwn(labels,old.status)?old.status:'finished');
+  });
+  return {rows,stages:[1,2,3].includes(saved.stages)?saved.stages:base.stages,notice:'Draft restored. Check attendance before submitting.'};
+ }catch{return {...base,notice:'Could not restore the draft. Check this roster before continuing.'}}
+}
 export default function Season2RaceDraft({drivers=[],tracks=[],raceHistory=[],activeSeasonId,access}){
- const isMobile = useIsMobile(760);
  const eligible=useMemo(()=>drivers.filter(d=>!d.retired&&!d.isSubstitute&&!d.partTime&&!d.isPartTime&&!d.isGuest),[drivers]);
- const [race,setRace]=useState(''),[draft,setDraft]=useState(null),[step,setStep]=useState(0),[query,setQuery]=useState(''),[team,setTeam]=useState(''),[sort,setSort]=useState('name'),[desc,setDesc]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
- const posted=new Set(raceHistory.map(r=>r.raceName));const track=tracks.find(t=>t.name===race);
- const key=`brl-race-draft-v1:${access?.userId}:${activeSeasonId}:${race}`;
+ const available=tracks.filter(t=>!raceHistory.some(r=>r.raceName===t.name));
+ const [chosen,choose]=useState('');
+ const race=chosen||chooseRace(tracks,raceHistory);
+ const track=available.find(t=>t.name===race);
  const rosterKey=JSON.stringify(eligible.map(d=>[String(d.id),d.number,d.team,d.manufacturer]).sort());
- useEffect(()=>{if(!race)setRace(chooseRace(tracks,raceHistory));},[tracks,raceHistory,race]);
- useEffect(()=>{if(!track||!access?.userId)return;let saved=null;try{saved=JSON.parse(localStorage.getItem(key));}catch{};setDraft(saved?.rosterKey===rosterKey&&saved?.race===race?saved:{race,rosterKey,stages:Number(track.stageCount),rows:eligible.map(emptyRow)});setStep(0);setMessage(saved&&saved.rosterKey!==rosterKey?'Roster changed. Previous draft not restored.':'');},[key,rosterKey,track?.stageCount]);
- useEffect(()=>{if(draft?.race===race&&draft.rosterKey===rosterKey&&access?.userId){try{localStorage.setItem(key,JSON.stringify(draft));}catch{setMessage('Draft could not be saved on this device.');}}},[draft,key,race,rosterKey]);
- if(activeSeasonId!==seasonId)return <p>Season 2 only.</p>;
- if(!track||!draft||draft.race!==race)return <main className="brl-race-draft brl-race-picker" style={box}><h1>Race Control</h1><select aria-label="Scheduled race" value={race} onChange={e=>setRace(e.target.value)}><option value="">Choose scheduled race</option>{tracks.filter(t=>!posted.has(t.name)).map(t=><option key={t.name}>{t.name}</option>)}</select></main>;
- const rows=draft.rows,stages=draft.stages;const byId=new Map(eligible.map(d=>[String(d.id),d]));
- const update=(id,k,v)=>{setMessage('');setDraft(old=>({...old,rows:old.rows.map(r=>{if(r.driverId!==id)return ['pole','fastestLap'].includes(k)&&v?{...r,[k]:false}:r;let next={...r,[k]:v};if(k==='status'&&!['finished','dnf'].includes(v)){fields.forEach(f=>next[f]='');next.fastestLap=false;if(v==='absent'||v==='unmarked')next.pole=false;}if(k==='status'&&v==='dnf')next.fastestLap=false;return next;})}));};
- const points=r=>{if(r.status==='unmarked'||(['finished','dnf'].includes(r.status)&&!r.finishPos))return null;try{return scoreEntry(r,stages).totalRacePoints;}catch{return null;}};
- const val=r=>sort==='points'?points(r):sort==='name'?byId.get(r.driverId)?.name:sort==='team'?byId.get(r.driverId)?.team:sort==='number'?Number(byId.get(r.driverId)?.number):r[sort]===''||r[sort]==null?null:Number(r[sort]);
- const shown=rows.filter(r=>{const d=byId.get(r.driverId);return d&&(!team||d.team===team)&&(`${d.name} #${d.number}`.toLowerCase().includes(query.toLowerCase()));}).sort((a,b)=>{let x=val(a),y=val(b);if(x==null&&y!=null)return 1;if(y==null&&x!=null)return -1;let c=x==null?0:typeof x==='string'?x.localeCompare(y,undefined,{sensitivity:'base'}):x-y;return (desc?-c:c)||byId.get(a.driverId).name.localeCompare(byId.get(b.driverId).name,undefined,{sensitivity:'base'});});
- const starters=rows.filter(r=>['finished','dnf'].includes(r.status));const used=starters.map(r=>Number(r.finishPos)).filter(Boolean);const missing=Array.from({length:starters.length},(_,i)=>i+1).filter(i=>!used.includes(i));const duplicates=used.filter((n,i)=>used.indexOf(n)!==i);
- const submit=async()=>{setBusy(true);try{if(posted.has(race))throw Error('Race already published');const result=finalizeDraft(rows,eligible.map(d=>d.id),stages);if(!window.confirm('Submit official results for full admin approval? Unmarked drivers will be absent.'))return;const {error}=await supabase.from('brl_race_submissions').insert({season_id:activeSeasonId,race_name:race,submitted_by:access.userId,entries:result.map(r=>({...r,recorderVersion:2,stageCount:stages,driverName:byId.get(r.driverId).name,number:byId.get(r.driverId).number,team:byId.get(r.driverId).team,manufacturer:byId.get(r.driverId).manufacturer}))});if(error)throw error;setMessage('Submitted for full admin approval. Official standings remain unchanged until approval.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
- const review=()=>{try{const result=finalizeDraft(rows,eligible.map(d=>d.id),stages);setDraft(old=>({...old,rows:result}));setStep(3);setMessage('Draft validated. Unmarked drivers classified absent. Ready to submit for approval.');}catch(e){setMessage(e.message);}};
- return <main className={isMobile ? "brl-race-draft brl-recorder-phone" : "brl-race-draft"} style={{maxWidth:1200,margin:'24px auto',padding:16}}><p>BRL RACE CONTROL · SEASON 2</p><h1>{track.name}</h1><p>{track.phase} · {stages} scoring stages</p><details className="brl-race-settings" style={box}><summary>Change race / settings</summary><div className="brl-race-settings-fields"><select aria-label="Scheduled race" value={race} onChange={e=>setRace(e.target.value)}>{tracks.filter(t=>!posted.has(t.name)||t.name===race).map(t=><option key={t.name}>{t.name}</option>)}</select><label> Stages <select value={stages} onChange={e=>{const n=Number(e.target.value);if(n<stages&&!confirm('Remove results for unused stages?'))return;setDraft(old=>({...old,stages:n,rows:old.rows.map(r=>({...r,...(n<3?{stage3Pos:''}:{}),...(n<2?{stage2Pos:''}:{})}))}));}}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label></div></details><p>Drafts save automatically on this device. Official standings update after full admin approval.</p><nav aria-label="Race entry steps" className="brl-race-steps" style={box}>{['Attendance','Qualifying & stages','Final results','Review'].map((s,i)=><button key={s} onClick={()=>setStep(i)} aria-current={step===i ? "step" : undefined} disabled={step===i}>{isMobile && i===1 ? "Stages" : isMobile && i===2 ? "Results" : s}</button>)}</nav><div className="brl-race-filters" style={box}><input aria-label="Search driver or number" placeholder="Search driver or number" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter by team" value={team} onChange={e=>setTeam(e.target.value)}><option value="">All teams</option>{[...new Set(eligible.map(d=>d.team).filter(Boolean))].sort().map(t=><option key={t}>{t}</option>)}</select><select aria-label="Sort drivers" value={sort} onChange={e=>setSort(e.target.value)}>{[['name','Driver A–Z'],['number','Car number'],['team','Team'],['finishPos','Finish'],...fields.slice(1,stages+1).map((f,i)=>[f,`Stage ${i+1}`]),['points','Points']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select><button onClick={()=>setDesc(!desc)}>{desc?'Descending':'Ascending'}</button><button onClick={()=>{setQuery('');setTeam('');setSort('name');setDesc(false);}}>Clear filters</button></div><p>{rows.filter(r=>r.status==='unmarked').length} unmarked (absent on finalization) · {starters.filter(r=>!r.finishPos).length} missing finishes · Missing positions: {missing.join(', ')||'None'} · Duplicates: {[...new Set(duplicates)].join(', ')||'None'}</p>{isMobile ? (
-   <section className="brl-recorder-list" aria-label="Driver entries">
-     {shown.length === 0 && <p>No drivers match the current filters.</p>}
-     {shown.map(row => (
-       <MobileDriverEntry key={row.driverId} driver={byId.get(row.driverId)} row={row} step={step} stages={stages} points={points(row)} onEdit={(field, value) => update(row.driverId, field, value)} />
-     ))}
-   </section>
- ) : <div className="brl-race-table-wrap"><table className="brl-race-table" aria-label="Driver race entries"><thead><tr><th>Driver</th><th>Team</th><th>Attendance</th>{step===1&&<><th>Pole</th>{fields.slice(1,stages+1).map((f,i)=><th key={f}>Stage {i+1}</th>)}</>}{step>=2&&<><th>Finish</th><th>Fast lap</th><th>Penalty</th><th>Points</th></>}</tr></thead><tbody>{shown.map(r=>{const d=byId.get(r.driverId),started=['finished','dnf'].includes(r.status);return <tr key={r.driverId}><td className="brl-race-driver">#{d.number} {d.name}</td><td className="brl-race-team">{d.team}</td><td data-field="Attendance"><select aria-label={`Attendance for ${d.name}`} value={r.status} onChange={e=>update(r.driverId,'status',e.target.value)}>{statuses.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></td>{step===1&&<><td data-field="Pole"><input aria-label={`Pole for ${d.name}`} type="checkbox" checked={r.pole} disabled={['unmarked','absent'].includes(r.status)} onChange={e=>update(r.driverId,'pole',e.target.checked)}/></td>{fields.slice(1,stages+1).map((f,i)=><td key={f} data-field={`Stage ${i+1}`}><input aria-label={`Stage ${i+1} position for ${d.name}`} inputMode="numeric" type="number" min="1" max="10" style={{width:60}} disabled={!started} value={r[f]} onChange={e=>update(r.driverId,f,e.target.value)}/></td>)}</>}{step>=2&&<><td data-field="Finish"><input aria-label={`Finish position for ${d.name}`} inputMode="numeric" type="number" min="1" max="40" style={{width:60}} disabled={!started} value={r.finishPos??''} onChange={e=>update(r.driverId,'finishPos',e.target.value)}/></td><td data-field="Fastest lap"><input aria-label={`Fastest lap for ${d.name}`} type="checkbox" disabled={r.status!=='finished'} checked={r.fastestLap} onChange={e=>update(r.driverId,'fastestLap',e.target.checked)}/></td><td data-field="Penalty"><input aria-label={`Penalty points for ${d.name}`} inputMode="numeric" type="number" min="0" style={{width:70}} value={r.penaltyPoints} onChange={e=>update(r.driverId,'penaltyPoints',e.target.value)}/></td><td data-field="Points">{points(r)??'—'}</td></>}</tr>})}</tbody></table></div>}<div className="brl-race-actions"><button onClick={review} disabled={busy||posted.has(race)}>Validate and review</button>{step===3&&<button onClick={submit} disabled={busy||posted.has(race)}>{busy?"Submitting…":"Submit for approval"}</button>}</div>{message&&<p role="status">{message}</p>}</main>;
+ if(activeSeasonId!==seasonId||!access?.userId)return <p>Sign in to record Season 2.</p>;
+ const storageKey='brl-race-draft-v2:'+access.userId+':'+activeSeasonId+':'+race;
+ return <main className="rr2">
+  <header><div><small>BRL / SEASON 2</small><h1>Race Recorder</h1></div>
+  <label>Scheduled race<select value={track?race:''} onChange={e=>choose(e.target.value)}><option value="" disabled>Choose a race</option>{available.map(t=><option key={t.name}>{t.name}</option>)}</select></label></header>
+  {!track?<p>{!available.length?'No unpublished races available.':chosen?'This race is no longer available. Choose another race.':'Choose a scheduled race to begin.'}</p>:
+   <Recorder key={storageKey+rosterKey} {...{storageKey,rosterKey,track,eligible,access}}/>}
+ </main>
+}
+function Recorder({storageKey,rosterKey,track,eligible,access}){
+ const [draft,setDraft]=useState(()=>restore(storageKey,eligible,rosterKey,track));
+ const {rows,stages}=draft;
+ const [step,setStep]=useState(0),[query,search]=useState(''),[team,filter]=useState(''),[sort,order]=useState('number'),[desc,reverse]=useState(false);
+ const [saved,save]=useState(false),[busy,lock]=useState(false),[sent,send]=useState(false),[error,fail]=useState('');
+ const nav=useRef(null),guard=useRef(false);
+ const race=track.name;
+ useEffect(()=>{
+  try{localStorage.setItem(storageKey,JSON.stringify({rosterKey,race,stages,rows}));save(true)}catch{save(false)}
+ },[storageKey,rosterKey,race,rows,stages]);
+ const byId=new Map(eligible.map(d=>[String(d.id),d]));
+ const starters=rows.filter(starter);
+ const counts=Object.keys(labels).map(k=>rows.filter(r=>r.status===k).length);
+ const used=f=>rows.map(r=>Number(r[f])).filter(Boolean);
+ const missing=Array.from({length:starters.length},(_,i)=>i+1).filter(i=>!used('finishPos').includes(i));
+ const duplicate=(r,f)=>!!Number(r[f])&&used(f).filter(n=>n===Number(r[f])).length>1;
+ const invalid=(r,f)=>duplicate(r,f)||(r[f]!==''&&(!Number.isInteger(+r[f])||+r[f]<1||+r[f]>(f==='finishPos'?starters.length:10)));
+ const stageFields=fields.slice(1,stages+1);
+ const invalidStages=rows.some(r=>stageFields.some(f=>invalid(r,f)));
+ const points=r=>{try{return starter(r)&&!r.finishPos?null:scoreEntry(r,stages).totalRacePoints}catch{return null}};
+ let results,problem='';
+ try{results=finalizeDraft(rows,eligible.map(d=>d.id),stages)}catch(e){problem=invalidStages?'Fix the highlighted stage positions.':missing.length?'Check finish positions. Missing P'+missing.join(', P')+'.':e.message}
+ function go(i){
+  setStep(i);fail('');search('');filter('');order(i===3?'finishPos':'number');reverse(false);
+  requestAnimationFrame(()=>nav.current?.scrollIntoView({block:'start'}));
+ }
+ function edit(id,k,v){
+  if(sent||busy)return;
+  fail('');
+  setDraft(old=>({...old,notice:'',rows:old.rows.map(r=>{
+   if(id!==r.driverId)return v&&['pole','fastestLap'].includes(k)?{...r,[k]:false}:r;
+   return k==='status'?updateStatus(r,v):{...r,[k]:v};
+  })}));
+ }
+ function changeStages(n){
+  if(n<stages&&!confirm('Clear results for removed stages?'))return;
+  setDraft(old=>({...old,stages:n,rows:old.rows.map(r=>({...r,...(n<3?{stage3Pos:''}:{}),...(n<2?{stage2Pos:''}:{})}))}));
+  order('number');
+ }
+ async function submit(){
+  if(guard.current||sent||!results||step!==3)return;
+  if(!confirm('Submit '+race+' for admin approval? '+starters.length+' starters including '+counts[2]+' DNF. '+counts[1]+' absent, '+counts[3]+' DNS.'))return;
+  guard.current=true;lock(true);fail('');
+  try{
+   const {error}=await supabase.from('brl_race_submissions').insert({season_id:seasonId,race_name:race,submitted_by:access.userId,entries:results.map(r=>{
+    const d=byId.get(r.driverId);
+    return {...r,recorderVersion:2,stageCount:stages,driverName:d.name,number:d.number,team:d.team,manufacturer:d.manufacturer};
+   })});
+   if(error)throw error;
+   send(true);window.scrollTo(0,0);
+  }catch(e){fail(e.message)}finally{lock(false);guard.current=false}
+ }
+ const value=r=>sort==='points'?points(r):sort==='number'?Number(byId.get(r.driverId).number):['team','name'].includes(sort)?byId.get(r.driverId)[sort]:r[sort]?Number(r[sort]):null;
+ const shown=rows.filter(r=>{
+  const d=byId.get(r.driverId);
+  return step===3||((!team||team===d.team)&&(d.name+' #'+d.number).toLowerCase().includes(query.toLowerCase().trim()));
+ }).sort((a,b)=>{
+  const x=value(a),y=value(b);
+  if(x==null||y==null)return Number(x==null)-Number(y==null);
+  return (desc?-1:1)*String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});
+ });
+ const toggle=(r,k,title,disabled)=><label className="rr-toggle"><input type="checkbox" disabled={disabled} checked={r[k]} onChange={e=>edit(r.driverId,k,e.target.checked)}/>{title}</label>;
+ const pos=(r,f,title)=><label key={f}>{title}<input aria-label={title+' for '+byId.get(r.driverId).name} type="number" inputMode="numeric" min="1" max={f==='finishPos'?starters.length:10} placeholder="—" aria-invalid={invalid(r,f)} value={r[f]} onChange={e=>edit(r.driverId,f,e.target.value)}/></label>;
+ return <>
+  <section className="rr-hero">
+   <div><small>{track.phase||'CUP SERIES'} · {track.date||'Date pending'}</small><h2>{race}</h2></div>
+   <div className="rr-count">{Object.values(labels).map((label,i)=><div key={label}><b>{counts[i]}</b>{label}</div>)}</div>
+  </section>
+  {sent&&<p role="status" className="rr-ok">Submitted for full admin approval. Standings update after approval.</p>}
+  <nav ref={nav} aria-label="Race entry steps">{steps.map((s,i)=><button key={s} disabled={busy||sent} aria-current={step===i?'step':undefined} onClick={()=>go(i)}><b>{i+1}</b>{s}</button>)}</nav>
+  <section className="rr-panel">
+   <div className="rr-line"><h2>{['Check the field','Qualifying & stages','Classify the field','Review results'][step]}</h2><small role="status">{saved?'Saved on device':'Draft not saved'}</small></div>
+   <p>{['Everyone starts present. Tap only the exceptions. DNS means the driver did not start.','Choose one pole winner and enter top 10 stage positions. Leave other places blank.','Enter a position for every starter, including DNFs. Only finishers can earn fastest lap.','Check the full field before submitting for admin approval.'][step]}</p>
+   {draft.notice&&<p>{draft.notice}</p>}
+   {step===1&&<label>Scoring stages <select aria-label="Scoring stages" value={stages} onChange={e=>changeStages(+e.target.value)}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>}
+   {step!==3&&<div className="rr-filters">
+    <input type="search" aria-label="Search driver or number" placeholder="Driver or car #" value={query} onChange={e=>search(e.target.value)}/>
+    <select aria-label="Team" value={team} onChange={e=>filter(e.target.value)}><option value="">All teams</option>{[...new Set(eligible.map(d=>d.team).filter(Boolean))].sort().map(t=><option key={t}>{t}</option>)}</select>
+    <select aria-label="Sort by" value={sort} onChange={e=>order(e.target.value)}>{[['number','Car number'],['name','Name'],['team','Team'],['finishPos','Finish'],...stageFields.map((f,i)=>[f,'Stage '+(i+1)]),['points','Points']].map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+    <button onClick={()=>reverse(!desc)}>{desc?'↓ Descending':'↑ Ascending'}</button>
+   </div>}
+   <div className="rr-line"><b>{shown.length} of {rows.length} drivers</b>{step!==3&&(team||query)?<button onClick={()=>{filter('');search('')}}>Clear filters</button>:<span>{step>=2?starters.length-missing.length+' / '+starters.length+' placed':stages+' stages'}</span>}</div>
+   {((step>=2&&problem)||(step===1&&invalidStages))&&<div role="alert">{problem}</div>}
+   {step===3&&problem&&<button onClick={()=>go(invalidStages?1:2)}>Fix entries</button>}
+   {shown.map(r=>{
+    const d=byId.get(r.driverId),start=starter(r);
+    return <article key={r.driverId} aria-label={d.name}>
+     <div className="rr-driver"><b>#{d.number}</b><div><strong>{d.name}</strong><small>{d.team}{step>0?' · '+(step===3&&r.status==='finished'?'Finished':labels[r.status]):''}</small></div></div>
+     {step===0?<div className="rr-choices">{Object.entries(labels).map(([k,l])=><button key={k} aria-pressed={r.status===k} data-choice={k} onClick={()=>edit(r.driverId,'status',k)}>{l}</button>)}</div>:
+      step===1?<div className="rr-fields">{toggle(r,'pole','Pole',r.status==='absent')}{start&&stageFields.map((f,i)=>pos(r,f,'Stage '+(i+1)))}</div>:
+      step===2&&start?<div className="rr-fields">{pos(r,'finishPos','Finish')}{!r.finishPos&&missing.length>0&&<button onClick={()=>edit(r.driverId,'finishPos',String(missing[0]))}>Set P{missing[0]}</button>}{toggle(r,'fastestLap','Fast lap',r.status!=='finished')}</div>:
+      <div className="rr-summary">{[start?'P'+(r.finishPos||'?'):labels[r.status],r.pole&&'Pole',...stageFields.map((f,i)=>r[f]&&'S'+(i+1)+' P'+r[f]),r.fastestLap&&'Fast lap'].filter(Boolean).join(' · ')}</div>}
+     {step>=2&&<strong className="rr-pts">{points(r)??'—'} pts</strong>}
+    </article>
+   })}
+   {!shown.length&&<p>No matching drivers.</p>}
+  </section>
+  <p>DNF is the only penalty. It removes finish points and fastest lap eligibility. Earned pole and stage points stay.</p>
+  {error&&<p role="alert">{error}</p>}
+  {!sent&&<footer>{step>0&&<button disabled={busy} onClick={()=>go(step-1)}>Back</button>}
+   {step<3?<button onClick={()=>go(step+1)}>Next · {steps[step+1]} →</button>:<button disabled={!!problem||busy} onClick={submit}>{busy?'Submitting…':'Submit for approval'}</button>}
+  </footer>}
+ </>;
 }
