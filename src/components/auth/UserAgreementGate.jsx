@@ -1,4 +1,3 @@
-import PublicBoard from "../../pages/PublicBoard";
 import React,{useEffect,useRef,useState} from "react";
 import {supabase} from "../../lib/supabase";
 import {refreshLeagueAccess} from "../../lib/roleAccess";
@@ -18,6 +17,7 @@ export function AgreementAcceptanceForm({status,busy,error,onAccept,onDecline}) 
 }
 export default function UserAgreementGate({children}) {
  const [status,setStatus]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[archived,setArchived]=useState(null),[copyError,setCopyError]=useState("");
+ const [guest,setGuest]=useState(false);
  const controller=useRef(null);
  const [showLoading,setShowLoading]=useState(false);
  const path=window.location.pathname.toLowerCase(),legal=["/user-agreement","/terms","/user-agreement/","/terms/"].includes(path),params=new URLSearchParams(window.location.search),copy=params.get("copy");
@@ -40,7 +40,7 @@ export default function UserAgreementGate({children}) {
   controller.current=session;session.start();
   let authTimer;
   const schedule=()=>{clearTimeout(authTimer);authTimer=setTimeout(()=>session.refresh(),0);};
-  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,current)=>{if(session.authChanged(event,current)){setArchived(null);schedule();}});
+  const {data:{subscription}}=supabase.auth.onAuthStateChange((event,current)=>{setGuest(!current?.user?.id);if(session.authChanged(event,current)){setArchived(null);schedule();}});
   let lastFocusCheck=Date.now();
   const onFocus=()=>{const now=Date.now();if(now-lastFocusCheck>=300000){lastFocusCheck=now;session.refresh();}};
   const onAccess=event=>{if(session.agreementChanged(event.detail))schedule();};
@@ -50,8 +50,16 @@ export default function UserAgreementGate({children}) {
  },[legal]);
  useEffect(()=>{if(status){setShowLoading(false);return;}const timer=setTimeout(()=>setShowLoading(true),200);return()=>clearTimeout(timer);},[Boolean(status)]);
  useEffect(()=>{let live=true;setCopyError("");if(!legal||!copy){setArchived(null);return;}supabase.rpc("brl_agreement_copy",{version_value:copy}).then(({data,error})=>{if(!live)return;if(error)setCopyError(error.message);else setArchived(data);}).catch(e=>{if(live)setCopyError(e.message);});return()=>{live=false;};},[legal,copy,status?.userId]);
- const guestPath=path.replace(/\/$/,"");
- if(["","/standings","/stream","/streams"].includes(guestPath) && !status?.accepted) return <PublicBoard streams={guestPath.startsWith("/stream")} />;
+
+ // Re-evaluate the existing agreement gate on BRL mobile navigation.
+ const [,routeChanged]=useState(0);
+ useEffect(()=>{
+   const update=()=>routeChanged(v=>v+1);
+   window.addEventListener("popstate",update);
+   return ()=>window.removeEventListener("popstate",update);
+ },[]);
+ if(["/standings","/streams","/stream"].includes(path) && guest && !status?.userId)
+   return <React.Fragment key="public">{children}</React.Fragment>;
  if(!status&&!error&&!showLoading)return <div className="brl-agreement-loading" aria-busy="true" aria-label="Loading account" style={{minHeight:120}}/>;
  if(!status)return <main className="brl-agreement-shell"><h1>BRL access agreement</h1>{error?<><p role="alert">{error}</p><p>Access remains closed until the current agreement can be verified.</p><button onClick={refresh}>Retry</button><a href="/login">Login</a></>:<p role="status">Loading your account…</p>}</main>;
  if(!status.userId&&!legal)return <div className="brl-agreement-shell"><p>Members must be 18 or older and accept the BRL User Agreement before league access.</p><a href="/user-agreement">Read the agreement before registering</a><RoleLogin next={safeAgreementNext(path+window.location.search)}/></div>;
