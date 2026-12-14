@@ -15,12 +15,12 @@
 .brlw-rail a:hover,.brlw-rail summary:hover{background:#f4f5f8}
 .brlw-rail a[aria-current]{border-color:var(--accent);color:#ab1021;background:#ffedf0;font-weight:800}
 .brlw-main{padding:22px clamp(16px,2vw,32px) 55px;min-width:0}
-.brlw .brlw-title{background:linear-gradient(92deg,#101218 2%,#13151cf7 37%,#10121833),url('./night-race.webp') right 54%/cover;border-radius:18px;padding:23px 26px;color:white;border-bottom:3px solid var(--accent)}
+.brlw .brlw-title{background:linear-gradient(115deg,#13151a,#242933);border-radius:18px;padding:23px 26px;color:white;border-bottom:3px solid var(--accent)}
 .brlw-title>div{font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.12em;color:#ffd5d9}
 .brlw .brlw-title a{color:#fff}
 .brlw-title a:hover{text-decoration:underline}
 .brla-shell .brlw-title h1{font:950 italic clamp(27px,3vw,43px)/1.05 system-ui!important;color:white!important;margin:10px 0 8px!important;letter-spacing:-.045em;text-transform:uppercase;max-width:85%}
-.brlw-title p{font-size:14px;font-weight:550;color:#f5f6fa;margin:0;max-width:560px;text-shadow:0 1px 3px black}
+.brlw-title p{font-size:14px;font-weight:550;color:#f5f6fa;margin:0;max-width:560px;text-shadow:none}
 .brlw-actions,.brlw-bottom,.brlw-links,.brlw-flex{flex-wrap:wrap}
 .brlw-actions{margin:14px 0 10px}
 .brlw-actions .brlw-width{margin-left:auto}
