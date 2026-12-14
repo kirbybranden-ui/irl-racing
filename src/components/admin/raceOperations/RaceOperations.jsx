@@ -87,7 +87,7 @@ export default function RaceOperations({
   updateTrackStageCount,
 }) {
   return (
-    <div style={financeOverlayStyle}>
+    <div className="brlw-frame" style={financeOverlayStyle}>
       <div style={financeShellStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
           <div>
@@ -100,7 +100,7 @@ export default function RaceOperations({
 
         <nav aria-label="Race operations tasks" style={{ display: "flex", gap: 8, flexWrap: "wrap", borderBottom: "2px solid #111216", paddingBottom: 12, marginBottom: 20 }}>
           {[["input", "Race Input"], ["drafts", "Drafts"], ["tracks", "Tracks"], ["history", "Results"], ["offenses", "Offenses"], ["voting", "Voting"]].map(([key, label]) => (
-            <button key={key} type="button" onClick={() => setRaceOperationsTab(key)} style={{ border: 0, borderRadius: 2, background: raceOperationsTab === key ? "#111216" : "#e8e8e6", color: raceOperationsTab === key ? "#fff" : "#111216", padding: "11px 14px", fontWeight: 900, cursor: "pointer" }}>{label}</button>
+            <button key={key} type="button" aria-pressed={raceOperationsTab===key} onClick={() => setRaceOperationsTab(key)} style={{ border: 0, borderRadius: 2, background: raceOperationsTab === key ? "#111216" : "#e8e8e6", color: raceOperationsTab === key ? "#fff" : "#111216", padding: "11px 14px", fontWeight: 900, cursor: "pointer" }}>{label}</button>
           ))}
         </nav>
 
