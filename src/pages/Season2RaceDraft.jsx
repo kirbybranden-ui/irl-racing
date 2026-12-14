@@ -63,19 +63,19 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
  const used=f=>rows.map(r=>Number(r[f])).filter(Boolean);
  const missing=Array.from({length:starters.length},(_,i)=>i+1).filter(i=>!used('finishPos').includes(i));
  const duplicate=(r,f)=>!!Number(r[f])&&used(f).filter(n=>n===Number(r[f])).length>1;
- const invalid=(r,f)=>duplicate(r,f)||(r[f]!==''&&(!Number.isInteger(+r[f])||+r[f]<1||+r[f]>(f==='finishPos'?starters.length:10)));
+ const invalid=(r,f)=>duplicate(r,f)||(r[f]!==''&&(!Number.isInteger(+r[f])||+r[f]<1||+r[f]>(f==='finishPos'?starters.length:40)));
  const stageFields=fields.slice(1,stages+1);
  const issues=[];
  stageFields.forEach((f,i)=>{
   const seen=new Set();
   for(const r of starters){
    if(!invalid(r,f))continue;
-   const n=Number(r[f]), bad=!Number.isInteger(n)||n<1||n>10;
+   const n=Number(r[f]), bad=!Number.isInteger(n)||n<1||n>40;
    if(!bad&&seen.has(n))continue;
    seen.add(n);
    const affected=bad?[r]:starters.filter(x=>+x[f]===n);
    const names=affected.map(x=>{const d=byId.get(x.driverId);return '#'+d.number+' '+d.name}).join(', ');
-   issues.push({id:'rr-'+f+'-'+r.driverId,message:'Stage '+(i+1)+' · '+(bad?names+' entered '+r[f]+'. Use 1–10 or leave blank.':'P'+n+' is shared by '+names+'. Give each place to one driver.')});
+   issues.push({id:'rr-'+f+'-'+r.driverId,message:'Stage '+(i+1)+' · '+(bad?names+' entered '+r[f]+'. Use 1–40 or leave blank.':'P'+n+' is shared by '+names+'. Give each place to one driver.')});
   }
  });
  const invalidStages=issues.length>0;
@@ -126,7 +126,7 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
   return (desc?-1:1)*String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});
  });
  const toggle=(r,k,title,disabled)=><label className="rr-toggle"><input type="checkbox" disabled={disabled} checked={r[k]} onChange={e=>edit(r.driverId,k,e.target.checked)}/>{title}</label>;
- const pos=(r,f,title)=><label key={f}>{title}<input id={'rr-'+f+'-'+r.driverId} aria-label={title+' for '+byId.get(r.driverId).name} type="number" inputMode="numeric" min="1" max={f==='finishPos'?starters.length:10} placeholder="—" aria-invalid={invalid(r,f)} value={r[f]} onChange={e=>edit(r.driverId,f,e.target.value)}/></label>;
+ const pos=(r,f,title)=><label key={f}>{title}<input id={'rr-'+f+'-'+r.driverId} aria-label={title+' for '+byId.get(r.driverId).name} type="number" inputMode="numeric" min="1" max={f==='finishPos'?starters.length:40} placeholder="—" aria-invalid={invalid(r,f)} value={r[f]} onChange={e=>edit(r.driverId,f,e.target.value)}/></label>;
  return <>
   <section className="rr-hero">
    <div><small>{track.phase||'CUP SERIES'} · {track.date||'Date pending'}</small><h2>{race}</h2></div>
@@ -136,7 +136,7 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
   <nav ref={nav} aria-label="Race entry steps">{steps.map((s,i)=><button key={s} disabled={busy||sent} aria-current={step===i?'step':undefined} onClick={()=>go(i)}><b>{i+1}</b>{s}</button>)}</nav>
   <section className="rr-panel">
    <div className="rr-line"><h2>{['Check the field','Qualifying & stages','Classify the field','Review results'][step]}</h2><small role="status">{saved?'Saved on device':'Draft not saved'}</small></div>
-   <p>{['Everyone starts present. Tap only the exceptions. DNS means the driver did not start.','Choose one pole winner and enter top 10 stage positions. Leave other places blank.','Enter a position for every starter, including DNFs. Only finishers can earn fastest lap.','Check the full field before submitting for admin approval.'][step]}</p>
+   <p>{['Everyone starts present. Tap only the exceptions. DNS means the driver did not start.','Choose one pole winner and record every stage position from 1–40 for interviews. Only the top 10 earn stage points.','Enter a position for every starter, including DNFs. Only finishers can earn fastest lap.','Check the full field before submitting for admin approval.'][step]}</p>
    {draft.notice&&<p>{draft.notice}</p>}
    {step===1&&<label>Scoring stages <select aria-label="Scoring stages" value={stages} onChange={e=>changeStages(+e.target.value)}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>}
    {step!==3&&<div className="rr-filters">
