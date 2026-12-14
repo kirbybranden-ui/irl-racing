@@ -1,0 +1,19 @@
+.brl-public{background:#f6f5f2;color:#17191c;min-height:100vh;font:16px/1.45 system-ui,sans-serif}
+.brl-public nav{display:flex;align-items:center;gap:clamp(10px,3vw,34px);background:#101114;padding:14px 4%;border-bottom:4px solid #ce1728}
+.brl-public nav a{font-weight:800;font-size:clamp(13px,3.7vw,17px);color:white;text-decoration:none}
+.brl-public nav a:last-child{margin-left:auto}
+.brl-public nav a[aria-current]{text-decoration:underline 3px #ed303c;text-underline-offset:6px}
+.brl-public nav img{display:block;width:clamp(45px,13vw,85px)}
+.brl-public main{max-width:1050px;margin:auto;padding:36px 4%}
+.brl-public main>strong{color:#ac1021;letter-spacing:2px;font-size:13px;text-transform:uppercase}
+.brl-public main h1{font:bold italic clamp(32px,7vw,60px)/1.1 system-ui;margin:6px 0 24px;color:#151619;letter-spacing:-.04em}
+.brl-options{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.brl-options>*{font:600 16px system-ui;min-height:44px;border:1px solid #ccc;border-radius:7px;padding:6px 10px;background:white;color:#151619}
+.brl-options button{font-size:clamp(12px,3vw,15px);text-transform:capitalize;cursor:pointer}
+.brl-options button[aria-pressed=true]{background:#b61020;color:white}
+.brl-options input{flex:1;min-width:130px;max-width:100%}
+.brl-public table{border-collapse:collapse;background:white;width:100%;min-width:0;font-size:clamp(14px,3.5vw,17px);font-variant-numeric:tabular-nums}
+.brl-public :is(td,th){padding:12px clamp(5px,1.8vw,18px);text-align:right;border-bottom:1px solid #ddd}
+.brl-public :is(td,th):nth-child(2){text-align:left;overflow-wrap:anywhere}
+.brl-public th{background:#17191c;color:white}
+.brl-public small{display:block;color:#545860}
