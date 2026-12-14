@@ -11,20 +11,20 @@ export function scoreEntry(entry,stageCount){
  if(status==='finished'&&finish===null)throw Error('Finishing position required');
  if(!started&&finish!==null)throw Error('Nonstarter cannot have a finishing position');
  if(entry.startPark||entry.isSubstitute||entry.partTime)throw Error('Ineligible entry');
- const stages=[1,2,3].map(i=>optional(entry[`stage${i}Pos`],1,10,`stage ${i}`));
+ const stages=[1,2,3].map(i=>optional(entry[`stage${i}Pos`],1,40,`stage ${i}`));
  if(stages.some((v,i)=>v!==null&&(!started||i>=stageCount)))throw Error('Invalid stage result');
  if(entry.fastestLap&&status!=='finished')throw Error('Fastest lap requires a finish');
  const penalty=integer(entry.penaltyPoints??0,0,Number.MAX_SAFE_INTEGER,'penalty');
- const stageScores=stages.map(p=>p===null?0:11-p);
+ const stageScores=stages.map(p=>p===null?0:Math.max(0,11-p));
  const polePoints=entry.pole?1:0; // qualifying is separate from race start
  const fastestLapPoints=entry.fastestLap?1:0;
  const fp=status==='finished'?finishPoints(finish):0;
  const earned=fp+stageScores.reduce((a,b)=>a+b,0)+polePoints+fastestLapPoints;
- return {...entry,started,finishPos:finish,finishPoints:fp,stage1Points:stageScores[0],stage2Points:stageScores[1],stage3Points:stageScores[2],polePoints,fastestLapPoints,earned,penaltyPoints:penalty,totalRacePoints:earned-penalty};
+ return {...entry,stage1Pos:stages[0],stage2Pos:stages[1],stage3Pos:stages[2],started,finishPos:finish,finishPoints:fp,stage1Points:stageScores[0],stage2Points:stageScores[1],stage3Points:stageScores[2],polePoints,fastestLapPoints,earned,penaltyPoints:penalty,totalRacePoints:earned-penalty};
 }
 export function scoreRace(entries,eligibleIds,stageCount){
  const expected=new Set(eligibleIds.map(String));const seen=new Set();const used=[new Set(),new Set(),new Set(),new Set()];let poles=0,fast=0;
- const rows=entries.map(e=>{const id=String(e.driverId);if(!expected.has(id)||seen.has(id))throw Error('Invalid or duplicate driver');seen.add(id);const r=scoreEntry(e,stageCount);if(r.pole&&++poles>1)throw Error('Duplicate pole');if(r.fastestLap&&++fast>1)throw Error('Duplicate fastest lap');[r.finishPos,...[1,2,3].map(i=>optional(r[`stage${i}Pos`],1,10,'stage'))].forEach((p,i)=>{if(p===null)return;if(used[i].has(p))throw Error('Duplicate position');used[i].add(p);});return r;});
+ const rows=entries.map(e=>{const id=String(e.driverId);if(!expected.has(id)||seen.has(id))throw Error('Invalid or duplicate driver');seen.add(id);const r=scoreEntry(e,stageCount);if(r.pole&&++poles>1)throw Error('Duplicate pole');if(r.fastestLap&&++fast>1)throw Error('Duplicate fastest lap');[r.finishPos,...[1,2,3].map(i=>optional(r[`stage${i}Pos`],1,40,'stage'))].forEach((p,i)=>{if(p===null)return;if(used[i].has(p))throw Error('Duplicate position');used[i].add(p);});return r;});
  if(seen.size!==expected.size)throw Error('Mark every eligible driver');return rows;
 }
 // Input must be official published Season 2 race snapshots, in schedule order.
