@@ -147,6 +147,8 @@ function OverdueTeams({ budgets, payments, onExport, onPay, paying }) {
 export default function AdminPaymentAudit() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [auditStatus, setAuditStatus] = useState("");
+  const [term,setTerm] = useState("");
   const [team, setTeam] = useState("");
   const [exportError, setExportError] = useState("");
   const [paying, setPaying] = useState(false);
@@ -172,6 +174,7 @@ export default function AdminPaymentAudit() {
   const budgets = report.filter(item => item.section === "budget").map(item => item.record);
   const payments = report.filter(item => item.section === "payment").map(item => item.record);
 
+  const selectedPayments=payments.filter(row=>(!team||row.team===team)&&(!auditStatus||auditStatus===row.audit_status)&&[row.team,row.driver,row.kind,row.description].join(' ').toLowerCase().includes(term.trim().toLowerCase()));
   const selectedBudget = budgets.find(row => row.team === team);
 
   async function payOverdue(payment) {
@@ -216,7 +219,12 @@ export default function AdminPaymentAudit() {
         <button type="button" disabled={!selectedBudget} onClick={() => exportPamphlet(selectedBudget)}>Export owner pamphlet</button>
         <p>Projections start with current cash and subtract recorded obligations. Future receipts, operating costs, and fund restrictions are outside these projections.</p>
         <AuditTable caption="Team cash projections" columns={budgetColumns} rows={budgets.filter(row => !team || row.team === team)} rowKey="team" empty="No team budgets found." />
-        <AuditTable caption="Payment history and schedule" columns={paymentColumns} rows={payments.filter(row => !team || row.team === team)} rowKey="payment_id" empty="No recorded payments." />
+        <div className="brlw-fields">
+          <label>Find a payment<input type="search" value={term} placeholder="Driver, team or payment type" onChange={e=>setTerm(e.target.value)}/></label>
+          <label>Payment status<select value={auditStatus} onChange={e=>setAuditStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(payments.map(p=>p.audit_status).filter(Boolean))].sort().map(v=><option key={v} value={v}>{v.replaceAll('_',' ')}</option>)}</select></label>
+        </div>
+        <p>{selectedPayments.length} matching records · Filters apply to the table only. Exports include the selected team's full report.</p>
+        <AuditTable caption="Payment history and schedule" columns={paymentColumns} rows={selectedPayments} rowKey="payment_id" empty="No recorded payments." />
         </section>
       </>}
     </main>
