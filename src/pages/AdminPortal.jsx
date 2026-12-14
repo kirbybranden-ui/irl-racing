@@ -1490,7 +1490,7 @@ export default function AdminPortal({
   return (
     <AdminWorkspaceNav access={access} currentTask={portalTask||'home'} onNavigate={navigatePortalTask}>
       <div className="admin-legacy-workspace">
-        {!workspaceOpen && <AdminHome access={access} seasonName={activeSeason?.name} pendingDrivers={pendingHrRequestCount} unread={adminMessageCountReady?adminUnreadCount:null} issues={openIssueCount}/>}
+        {!workspaceOpen && <AdminHome tracks={tracks} history={raceHistory} access={access} seasonName={activeSeason?.name} pendingDrivers={pendingHrRequestCount} unread={adminMessageCountReady?adminUnreadCount:null} issues={openIssueCount}/>}
         {workspaceOpen && <header className="admin-section-toolbar"><h1>{ADMIN_TASKS.find(t=>t.id===portalTask)?.label||'League workspace'}</h1><button type="button" data-variant="secondary" onClick={goAdminHome}>← Overview</button></header>}
         {auxiliaryTask==='independent' && access?.isSuperAdmin === true && <>
           <IndependentSeatRequests admin />
