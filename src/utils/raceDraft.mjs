@@ -1,8 +1,8 @@
 import {scoreRace} from './season2RaceScoring.mjs';
 export const seasonId='season-2-1790801575252';
-export const emptyRow=d=>({driverId:String(d.id),status:'unmarked',finishPos:'',stage1Pos:'',stage2Pos:'',stage3Pos:'',pole:false,fastestLap:false,penaltyPoints:0});
+export const emptyRow=d=>({driverId:String(d.id),status:'finished',finishPos:'',stage1Pos:'',stage2Pos:'',stage3Pos:'',pole:false,fastestLap:false,penaltyPoints:0});
 export function finalizeDraft(rows,ids,stages){
- const normalized=rows.map(r=>r.status==='unmarked'?{...r,status:'absent'}:{...r});
+ const normalized=rows.map(r=>({...r,status:r.status==='unmarked'?'finished':r.status,penaltyPoints:0,manualPenaltyPoints:0,offense:false,offensePenalty:0}));
  if(normalized.some(r=>r.status==='absent'&&r.pole))throw Error('Absent driver cannot have pole');
  const scored=scoreRace(normalized,ids,stages);
  const starters=scored.filter(r=>r.started);
