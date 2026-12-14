@@ -5,6 +5,34 @@ import { uploadCarFile } from "../../lib/carUploads";
 import { useLeagueAccess } from "../../lib/roleAccess";
 import "../../styles/mediaRequirementsHub.css";
 
+import useIsMobile from "../../mobile/useIsMobile";
+import { useTeamTheme } from "../../lib/useTeamTheme";
+import { getUpcomingRaceByDate } from "../../utils/raceHelpers";
+import "../../styles/mediaPhone.css";
+
+const paths = {
+ interviews:"M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8",
+ uploads:"M3 8h4l2-3h6l2 3h4v12H3z M16 14a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+ voting:"M4 4h16v16H4zM7 12l3 3 7-7"
+};
+function MediaPass({driver,tracks,access}){
+  const team=driver?.team||access?.team;
+  const theme=useTeamTheme(team||"Independent");
+  const next=getUpcomingRaceByDate(tracks);
+  const number=driver?.number??access?.driverNumber;
+  const date=next?.date && new Date(String(next.date).slice(0,10)+"T12:00:00");
+  return <>
+    <div className="mp-title"><h1>Media Center</h1><a href="/career#streams">My streams ›</a></div>
+    <section className="mp-pass" style={team?theme.style:undefined} aria-label="Media pass">
+      <div className="mp-id"><div><small>BRL · Media pass</small><strong>{driver?.name||access?.driverName||access?.gamertag||"Race weekend"}</strong></div>
+      {number!=null && number!=="" && <b>#{number}</b>}</div>
+      {team&&<div className="mp-team">{theme.logoUrl&&<img alt="" src={theme.logoUrl}/>}{[team,driver?.manufacturer].filter(Boolean).join(" · ")}</div>}
+      {next&&<div className="mp-next"><div><small>Next race</small><strong>{next.name}</strong></div>
+      {date&&Number.isFinite(date.getTime())&&<time>{date.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</time>}</div>}
+    </section>
+  </>;
+}
+
 const sections = [["interviews", "Interviews"], ["uploads", "Car uploads"], ["voting", "Voting"]];
 const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp", "video/mp4", "video/mov", "video/quicktime"];
 
@@ -59,23 +87,25 @@ function CarUploads({ driver, tracks }) {
 
 export default function MediaRequirementsHub({ drivers = [], tracks = [] }) {
   const { access, loading } = useLeagueAccess();
+  const phone=useIsMobile();
   const [section, setSection] = useState("interviews");
   const driver = access?.driverId == null ? null : drivers.find(
     item => String(item.id) === String(access.driverId) && !item.retired
   );
   return (
     <section className="media-requirements-hub" aria-label="Media requirements">
+      {phone&&<MediaPass driver={driver} tracks={tracks} access={access}/>}
       <nav aria-label="Media sections">
-        {sections.map(([id, label]) => <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
+        {sections.map(([id, label]) => <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{phone&&<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={paths[id]}/></svg>}{label}</button>)}
       </nav>
-      <div hidden={section !== "interviews"}><MediaCenter /></div>
+      <div hidden={section !== "interviews"}><MediaCenter compact={phone} /></div>
       <div hidden={section !== "uploads"}>
         {loading ? <p role="status">Checking driver access…</p>
           : !access?.userId ? <p><a href="/login?next=%2Fmedia">Log in to upload car media</a>.</p>
           : <CarUploads key={access.userId} driver={driver} tracks={tracks} />}
       </div>
       {section === "voting" && (access?.userId
-        ? <LeagueVotingPage drivers={drivers} />
+        ? (phone ? <div className="mp-voting"><LeagueVotingPage drivers={drivers} /></div> : <LeagueVotingPage drivers={drivers} />)
         : <p><a href="/login?next=%2Fmedia">Log in to open league voting</a>.</p>)}
     </section>
   );
