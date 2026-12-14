@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabase";
 import { ROLE_LABELS, refreshLeagueAccess } from "../lib/roleAccess";
 
 export default function RoleManagement({access}) {
+  const [search,query]=useState("");
   const [users, setUsers] = useState([]); const [status, setStatus] = useState(""); const [selectedDriverId, setSelectedDriverId] = useState(""); const [busy, setBusy] = useState(false);
   const load = async () => { const { data, error } = await supabase.rpc("brl_list_accounts"); if (error) throw error; setUsers(data || []); };
   useEffect(() => { load().catch((error) => setStatus(error.message)); }, []);
@@ -11,11 +12,11 @@ export default function RoleManagement({access}) {
     try { const { error } = await supabase.rpc("brl_set_roles", { target_driver_id: user.driver_id, new_roles: user.roles }); if (error) throw error; await load(); await refreshLeagueAccess(); setStatus(`${user.driver_name}: roles saved.`); }
     catch (error) { setStatus(error.message); } finally { setBusy(false); }
   };
-  return <main style={{ maxWidth: 1000, margin: "32px auto", padding: 24 }}><a href="/admin">← Admin</a><h1>Roles & Permissions</h1><p>Assign the existing league roles here. Full Admin opens league administration; Race Recorder opens only race entry and submission. Owner grants team tools, not Admin Portal access. Super-admin authority remains separately configured and cannot be granted with this form.</p>{access?.isSuperAdmin&&<p><a href="/admin/appointments">Assign manufacturer staff ↗</a> — representatives receive manufacturer workspaces only; approval and payment stay with the super admin.</p>}<label style={{ display: "block" }}>
+  return <main className="brlw-roles"><h2>Account access</h2><p>Full Admin opens league administration. Race Recorder allows race entry and submission. Owners get team tools. Super Admin access is managed separately.</p>{access?.isSuperAdmin&&<p><a href="/admin/appointments">Assign manufacturer staff</a> — representatives receive manufacturer workspaces only; approval and payment stay with the super admin.</p>}<label className="brlw-search">Find a member<input type="search" value={search} onChange={e=>{query(e.target.value);setSelectedDriverId("")}} disabled={busy} placeholder="Gamertag or car number"/></label><label style={{ display: "block" }}>
     Registered driver
     <select value={selectedDriverId} onChange={(event) => setSelectedDriverId(event.target.value)} disabled={busy} style={{ display: "block", padding: 12, width: "100%" }}>
       <option value="">Select a registered driver</option>
-      {[...users].sort((a, b) => String(a.driver_name || "").localeCompare(String(b.driver_name || ""))).map((user) => (
+      {users.filter(u=>(u.driver_name+" #"+u.driver_number).toLowerCase().includes(search.trim().toLowerCase())).sort((a, b) => String(a.driver_name || "").localeCompare(String(b.driver_name || ""))).map((user) => (
         <option key={user.driver_id} value={String(user.driver_id)}>
           {user.driver_name}{user.driver_number != null && user.driver_number !== "" ? ` (#${user.driver_number})` : ""}
         </option>
