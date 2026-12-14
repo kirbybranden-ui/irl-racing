@@ -31,7 +31,20 @@ function restore(key,eligible,rosterKey,track){
   return {rows,stages:[1,2,3].includes(saved.stages)?saved.stages:base.stages,notice:'Draft restored. Check attendance before submitting.'};
  }catch{return {...base,notice:'Could not restore the draft. Check this roster before continuing.'}}
 }
-export default function Season2RaceDraft({drivers=[],tracks=[],raceHistory=[],activeSeasonId,access}){
+export default function Season2RaceDraft({drivers=[],tracks=[],raceHistory=[],activeSeasonId,access,onPublish}){
+ const owner=access?.userId==='820c1b04-a87d-4c0e-a834-d172bc1d9f68';
+ const [verified,verify]=useState(null);
+ const [published,announce]=useState('');
+ useEffect(()=>{
+  let live=true;
+  verify(null);
+  if(owner)supabase.rpc('brl_is_super_admin').then(({data,error})=>{
+   if(live)verify(!error&&data===true);
+  }).catch(()=>{if(live)verify(false)});
+  return ()=>{live=false};
+ },[owner,access?.userId]);
+ const checking=owner&&verified===null;
+ const direct=owner&&verified===true&&typeof onPublish==='function';
  const eligible=useMemo(()=>drivers.filter(d=>!d.retired&&!d.isSubstitute&&!d.partTime&&!d.isPartTime&&!d.isGuest),[drivers]);
  const available=tracks.filter(t=>!raceHistory.some(r=>r.raceName===t.name));
  const [chosen,choose]=useState('');
@@ -41,13 +54,14 @@ export default function Season2RaceDraft({drivers=[],tracks=[],raceHistory=[],ac
  if(activeSeasonId!==seasonId||!access?.userId)return <p>Sign in to record Season 2.</p>;
  const storageKey='brl-race-draft-v2:'+access.userId+':'+activeSeasonId+':'+race;
  return <main className="rr2">
+  {published&&<p className="rr-ok" role="status">{published} published. Standings updated.</p>}
   <header><div><small>BRL / SEASON 2</small><h1>Race Recorder</h1></div>
   <label>Scheduled race<select value={track?race:''} onChange={e=>choose(e.target.value)}><option value="" disabled>Choose a race</option>{available.map(t=><option key={t.name}>{t.name}</option>)}</select></label></header>
   {!track?<p>{!available.length?'No unpublished races available.':chosen?'This race is no longer available. Choose another race.':'Choose a scheduled race to begin.'}</p>:
-   <Recorder key={storageKey+rosterKey} {...{storageKey,rosterKey,track,eligible,access}}/>}
+   <Recorder key={storageKey+rosterKey} {...{storageKey,rosterKey,track,eligible,access,direct,checking,onPublish,announce}}/>}
  </main>
 }
-function Recorder({storageKey,rosterKey,track,eligible,access}){
+function Recorder({storageKey,rosterKey,track,eligible,access,direct,checking,onPublish,announce}){
  const [draft,setDraft]=useState(()=>restore(storageKey,eligible,rosterKey,track));
  const {rows,stages}=draft;
  const [step,setStep]=useState(0),[query,search]=useState(''),[team,filter]=useState(''),[sort,order]=useState('number'),[desc,reverse]=useState(false);
@@ -104,16 +118,33 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
   order('number');
  }
  async function submit(){
-  if(guard.current||sent||!results||step!==3)return;
-  if(!confirm('Submit '+race+' for admin approval? '+starters.length+' starters including '+counts[2]+' DNF. '+counts[1]+' absent, '+counts[3]+' DNS.'))return;
+  if(checking||guard.current||sent||!results||step!==3)return;
+  if(!confirm((direct?'Publish '+race+' now and update standings? ':'Submit '+race+' for admin approval? ')+starters.length+' starters including '+counts[2]+' DNF. '+counts[1]+' absent, '+counts[3]+' DNS.'))return;
   guard.current=true;lock(true);fail('');
   try{
-   const {error}=await supabase.from('brl_race_submissions').insert({season_id:seasonId,race_name:race,submitted_by:access.userId,entries:results.map(r=>{
+   if(direct){
+    const check=await supabase.rpc('brl_is_super_admin');
+    if(check.error||check.data!==true)throw Error('Could not verify super admin. Reload and try again.');
+   }
+   const request=supabase.from('brl_race_submissions').insert({season_id:seasonId,race_name:race,submitted_by:access.userId,entries:results.map(r=>{
     const d=byId.get(r.driverId);
     return {...r,recorderVersion:2,stageCount:stages,driverName:d.name,number:d.number,team:d.team,manufacturer:d.manufacturer};
    })});
+   const {data,error}=await (direct?request.select('id,season_id,submitted_by,status').single():request);
    if(error)throw error;
    send(true);window.scrollTo(0,0);
+   if(direct){
+    try{
+     if(!data?.id||data.submitted_by!==access.userId||data.status!=='pending'||data.season_id!==seasonId)
+      throw Error('Unexpected submission details.');
+     await onPublish(data);
+     announce(race);
+     send('published');
+    }catch(e){
+     send('check');
+     fail('Submission saved. Check Race Operations and the approval queue before trying again. '+e.message);
+    }
+   }
   }catch(e){fail(e.message)}finally{lock(false);guard.current=false}
  }
  const value=r=>sort==='points'?points(r):sort==='number'?Number(byId.get(r.driverId).number):['team','name'].includes(sort)?byId.get(r.driverId)[sort]:r[sort]?Number(r[sort]):null;
@@ -132,11 +163,12 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
    <div><small>{track.phase||'CUP SERIES'} · {track.date||'Date pending'}</small><h2>{race}</h2></div>
    <div className="rr-count">{Object.values(labels).map((label,i)=><div key={label}><b>{counts[i]}</b>{label}</div>)}</div>
   </section>
-  {sent&&<p role="status" className="rr-ok">Submitted for full admin approval. Standings update after approval.</p>}
+  {sent==='check'&&<p role="alert">{error}</p>}
+  {sent===true&&!direct&&<p role="status" className="rr-ok">Submitted for full admin approval. Standings update after approval.</p>}
   <nav ref={nav} aria-label="Race entry steps">{steps.map((s,i)=><button key={s} disabled={busy||sent} aria-current={step===i?'step':undefined} onClick={()=>go(i)}><b>{i+1}</b>{s}</button>)}</nav>
   <section className="rr-panel">
    <div className="rr-line"><h2>{['Check the field','Qualifying & stages','Classify the field','Review results'][step]}</h2><small role="status">{saved?'Saved on device':'Draft not saved'}</small></div>
-   <p>{['Everyone starts present. Tap only the exceptions. DNS means the driver did not start.','Choose one pole winner and record every stage position from 1–40 for interviews. Only the top 10 earn stage points.','Enter a position for every starter, including DNFs. Only finishers can earn fastest lap.','Check the full field before submitting for admin approval.'][step]}</p>
+   <p>{['Everyone starts present. Tap only the exceptions. DNS means the driver did not start.','Choose one pole winner and record every stage position from 1–40 for interviews. Only the top 10 earn stage points.','Enter a position for every starter, including DNFs. Only finishers can earn fastest lap.',direct?'Publishing updates standings immediately. Check the full field first.':'Check the full field before submitting for admin approval.'][step]}</p>
    {draft.notice&&<p>{draft.notice}</p>}
    {step===1&&<label>Scoring stages <select aria-label="Scoring stages" value={stages} onChange={e=>changeStages(+e.target.value)}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>}
    {step!==3&&<div className="rr-filters">
@@ -163,9 +195,9 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
    {!shown.length&&<p>No matching drivers.</p>}
   </section>
   <p>DNF is the only penalty. It removes finish points and fastest lap eligibility. Earned pole and stage points stay.</p>
-  {error&&<p role="alert">{error}</p>}
+  {error&&!sent&&<p role="alert">{error}</p>}
   {!sent&&<footer>{step>0&&<button disabled={busy} onClick={()=>go(step-1)}>Back</button>}
-   {step<3?<button onClick={()=>go(step+1)}>Next · {steps[step+1]} →</button>:<button disabled={!!problem||busy} onClick={submit}>{busy?'Submitting…':'Submit for approval'}</button>}
+   {step<3?<button onClick={()=>go(step+1)}>Next · {steps[step+1]} →</button>:<button disabled={!!problem||busy||checking} onClick={submit}>{checking?'Checking access…':direct?(busy?'Publishing…':'Publish results'):busy?'Submitting…':'Submit for approval'}</button>}
   </footer>}
  </>;
 }
