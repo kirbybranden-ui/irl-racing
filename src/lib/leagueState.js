@@ -4,6 +4,15 @@ const ROW_KEY = "irl-league";
 
 import {createSharedRead} from "./sharedRead";
 const leagueReader=createSharedRead({label:"League data",retries:1,cacheMaxAgeMs:30000,request:async signal=>{
+  if (["/standings","/streams","/stream"].includes(window.location.pathname.toLowerCase())) {
+    const {data:auth,error:authError}=await supabase.auth.getSession();
+    if(authError)throw authError;
+    if(!auth.session){
+      const {data,error}=await supabase.rpc("brl_public_board",{view_name:"standings"}).abortSignal(signal);
+      if(error)throw error;
+      return {publicStandings:data};
+    }
+  }
   const {data,error}=await supabase.rpc("brl_read_league").abortSignal(signal);
   if(error)throw new Error(error.message);
   return data||null;
