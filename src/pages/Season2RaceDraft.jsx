@@ -65,10 +65,27 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
  const duplicate=(r,f)=>!!Number(r[f])&&used(f).filter(n=>n===Number(r[f])).length>1;
  const invalid=(r,f)=>duplicate(r,f)||(r[f]!==''&&(!Number.isInteger(+r[f])||+r[f]<1||+r[f]>(f==='finishPos'?starters.length:10)));
  const stageFields=fields.slice(1,stages+1);
- const invalidStages=rows.some(r=>stageFields.some(f=>invalid(r,f)));
+ const issues=[];
+ stageFields.forEach((f,i)=>{
+  const seen=new Set();
+  for(const r of starters){
+   if(!invalid(r,f))continue;
+   const n=Number(r[f]), bad=!Number.isInteger(n)||n<1||n>10;
+   if(!bad&&seen.has(n))continue;
+   seen.add(n);
+   const affected=bad?[r]:starters.filter(x=>+x[f]===n);
+   const names=affected.map(x=>{const d=byId.get(x.driverId);return '#'+d.number+' '+d.name}).join(', ');
+   issues.push({id:'rr-'+f+'-'+r.driverId,message:'Stage '+(i+1)+' · '+(bad?names+' entered '+r[f]+'. Use 1–10 or leave blank.':'P'+n+' is shared by '+names+'. Give each place to one driver.')});
+  }
+ });
+ const invalidStages=issues.length>0;
+ function jumpToStage(id){
+  setStep(1);search('');filter('');
+  requestAnimationFrame(()=>{const el=document.getElementById(id);el?.focus({preventScroll:true});el?.scrollIntoView({block:'center'})});
+ }
  const points=r=>{try{return starter(r)&&!r.finishPos?null:scoreEntry(r,stages).totalRacePoints}catch{return null}};
  let results,problem='';
- try{results=finalizeDraft(rows,eligible.map(d=>d.id),stages)}catch(e){problem=invalidStages?'Fix the highlighted stage positions.':missing.length?'Check finish positions. Missing P'+missing.join(', P')+'.':e.message}
+ try{results=finalizeDraft(rows,eligible.map(d=>d.id),stages)}catch(e){problem=invalidStages?issues[0].message:missing.length?'Check finish positions. Missing P'+missing.join(', P')+'.':e.message}
  function go(i){
   setStep(i);fail('');search('');filter('');order(i===3?'finishPos':'number');reverse(false);
   requestAnimationFrame(()=>nav.current?.scrollIntoView({block:'start'}));
@@ -109,7 +126,7 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
   return (desc?-1:1)*String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});
  });
  const toggle=(r,k,title,disabled)=><label className="rr-toggle"><input type="checkbox" disabled={disabled} checked={r[k]} onChange={e=>edit(r.driverId,k,e.target.checked)}/>{title}</label>;
- const pos=(r,f,title)=><label key={f}>{title}<input aria-label={title+' for '+byId.get(r.driverId).name} type="number" inputMode="numeric" min="1" max={f==='finishPos'?starters.length:10} placeholder="—" aria-invalid={invalid(r,f)} value={r[f]} onChange={e=>edit(r.driverId,f,e.target.value)}/></label>;
+ const pos=(r,f,title)=><label key={f}>{title}<input id={'rr-'+f+'-'+r.driverId} aria-label={title+' for '+byId.get(r.driverId).name} type="number" inputMode="numeric" min="1" max={f==='finishPos'?starters.length:10} placeholder="—" aria-invalid={invalid(r,f)} value={r[f]} onChange={e=>edit(r.driverId,f,e.target.value)}/></label>;
  return <>
   <section className="rr-hero">
    <div><small>{track.phase||'CUP SERIES'} · {track.date||'Date pending'}</small><h2>{race}</h2></div>
@@ -129,13 +146,14 @@ function Recorder({storageKey,rosterKey,track,eligible,access}){
     <button onClick={()=>reverse(!desc)}>{desc?'↓ Descending':'↑ Ascending'}</button>
    </div>}
    <div className="rr-line"><b>{shown.length} of {rows.length} drivers</b>{step!==3&&(team||query)?<button onClick={()=>{filter('');search('')}}>Clear filters</button>:<span>{step>=2?starters.length-missing.length+' / '+starters.length+' placed':stages+' stages'}</span>}</div>
-   {((step>=2&&problem)||(step===1&&invalidStages))&&<div role="alert">{problem}</div>}
-   {step===3&&problem&&<button onClick={()=>go(invalidStages?1:2)}>Fix entries</button>}
+   {step>=1&&invalidStages&&<div className="rr-errors" role="alert"><strong>Select a stage issue to edit it</strong>{issues.map(issue=><button type="button" key={issue.id} onClick={()=>jumpToStage(issue.id)}>{issue.message}</button>)}</div>}
+   {step>=2&&problem&&!invalidStages&&<div role="alert">{problem}</div>}
+   {step===3&&problem&&!invalidStages&&<button onClick={()=>go(2)}>Fix entries</button>}
    {shown.map(r=>{
     const d=byId.get(r.driverId),start=starter(r);
     return <article key={r.driverId} aria-label={d.name}>
-     <div className="rr-driver"><b>#{d.number}</b><div><strong>{d.name}</strong><small>{d.team}{step>0?' · '+(step===3&&r.status==='finished'?'Finished':labels[r.status]):''}</small></div></div>
-     {step===0?<div className="rr-choices">{Object.entries(labels).map(([k,l])=><button key={k} aria-pressed={r.status===k} data-choice={k} onClick={()=>edit(r.driverId,'status',k)}>{l}</button>)}</div>:
+     <div className="rr-driver"><b>#{d.number}</b><div><strong>{d.name}</strong><small>{d.team}{' · '+(step===3&&r.status==='finished'?'Finished':labels[r.status])}</small></div></div>
+     {step===0?<div className="rr-choices">{Object.entries(labels).map(([k,l])=><button key={k} type="button" aria-pressed={r.status===k} data-choice={k} onClick={()=>edit(r.driverId,'status',k)}>{l}</button>)}</div>:
       step===1?<div className="rr-fields">{toggle(r,'pole','Pole',r.status==='absent')}{start&&stageFields.map((f,i)=>pos(r,f,'Stage '+(i+1)))}</div>:
       step===2&&start?<div className="rr-fields">{pos(r,'finishPos','Finish')}{!r.finishPos&&missing.length>0&&<button onClick={()=>edit(r.driverId,'finishPos',String(missing[0]))}>Set P{missing[0]}</button>}{toggle(r,'fastestLap','Fast lap',r.status!=='finished')}</div>:
       <div className="rr-summary">{[start?'P'+(r.finishPos||'?'):labels[r.status],r.pole&&'Pole',...stageFields.map((f,i)=>r[f]&&'S'+(i+1)+' P'+r[f]),r.fastestLap&&'Fast lap'].filter(Boolean).join(' · ')}</div>}
