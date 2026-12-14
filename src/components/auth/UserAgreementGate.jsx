@@ -1,3 +1,4 @@
+import PublicBoard from "../../pages/PublicBoard";
 import React,{useEffect,useRef,useState} from "react";
 import {supabase} from "../../lib/supabase";
 import {refreshLeagueAccess} from "../../lib/roleAccess";
@@ -49,6 +50,8 @@ export default function UserAgreementGate({children}) {
  },[legal]);
  useEffect(()=>{if(status){setShowLoading(false);return;}const timer=setTimeout(()=>setShowLoading(true),200);return()=>clearTimeout(timer);},[Boolean(status)]);
  useEffect(()=>{let live=true;setCopyError("");if(!legal||!copy){setArchived(null);return;}supabase.rpc("brl_agreement_copy",{version_value:copy}).then(({data,error})=>{if(!live)return;if(error)setCopyError(error.message);else setArchived(data);}).catch(e=>{if(live)setCopyError(e.message);});return()=>{live=false;};},[legal,copy,status?.userId]);
+ const guestPath=path.replace(/\/$/,"");
+ if(["","/standings","/stream","/streams"].includes(guestPath) && !status?.accepted) return <PublicBoard streams={guestPath.startsWith("/stream")} />;
  if(!status&&!error&&!showLoading)return <div className="brl-agreement-loading" aria-busy="true" aria-label="Loading account" style={{minHeight:120}}/>;
  if(!status)return <main className="brl-agreement-shell"><h1>BRL access agreement</h1>{error?<><p role="alert">{error}</p><p>Access remains closed until the current agreement can be verified.</p><button onClick={refresh}>Retry</button><a href="/login">Login</a></>:<p role="status">Loading your account…</p>}</main>;
  if(!status.userId&&!legal)return <div className="brl-agreement-shell"><p>Members must be 18 or older and accept the BRL User Agreement before league access.</p><a href="/user-agreement">Read the agreement before registering</a><RoleLogin next={safeAgreementNext(path+window.location.search)}/></div>;
