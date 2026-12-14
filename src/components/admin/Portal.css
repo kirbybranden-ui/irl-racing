@@ -221,3 +221,10 @@
 .ops .ops-board .ops-inbox{margin-top:14px}
 .ops .ops-board.single section:first-child{margin-top:0}
 }
+
+/* The app shell already provides the masthead. Keep the admin fallback
+   only on small screens where the league header is hidden. */
+@media (min-width:769px){
+ body:has(.brl-desktop-header) .brla-shell > .brla-bar{display:none!important}
+}
+body:has(.brl-desktop-header--tools) .brla-shell > .brla-bar{display:none!important}
