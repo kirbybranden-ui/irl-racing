@@ -7,6 +7,21 @@ import RoleLogin from "./RoleLogin";
 import {createAgreementSession} from "../../lib/agreementSession";
 import "../../styles/userAgreement.css";
 
+// Normalize Home before React or the agreement gate reads the route.
+// Mobile navigation also dispatches popstate after pushState.
+function openStandingsAtHome() {
+  const {pathname,search,hash}=window.location;
+  if (pathname === "/") {
+    window.history.replaceState(window.history.state, "", "/standings"+search+hash);
+  }
+}
+if (typeof window !== "undefined") {
+  openStandingsAtHome();
+  window.addEventListener("popstate",openStandingsAtHome,true);
+  if (import.meta.hot) import.meta.hot.dispose(() =>
+    window.removeEventListener("popstate",openStandingsAtHome,true));
+}
+
 export function AgreementDocument({status}) {
  const d=status.document;
  return <article className="brl-agreement-paper" aria-label="BRL User Agreement"><header><p className="brl-agreement-kicker">BUDWEISER RACING LEAGUE · ACCOUNT ACCESS</p><h1>{d.title}</h1><p>Version {status.version} · Adults 18 and older</p><p>{d.summary}</p></header><nav aria-label="Agreement contents"><h2>Contents</h2><ol>{d.sections.map((s,i)=><li key={s.title}><a href={`#agreement-section-${i}`}>{s.title}</a></li>)}</ol></nav>{d.sections.map((s,i)=><section id={`agreement-section-${i}`} key={s.title}><h2>{s.title}</h2>{s.paragraphs.map((p,n)=><p key={n}>{p}</p>)}</section>)}<footer><p>Document fingerprint: <code>{status.documentHash}</code></p><p>Keep a copy of the version you accept. Questions, permission requests and privacy concerns should go to league administration through your established league communication channel.</p></footer></article>;
