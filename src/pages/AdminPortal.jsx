@@ -333,6 +333,7 @@ export default function AdminPortal({
   }, []);
 
   const isAdminMobile = adminViewportWidth < 760;
+  const [rosterSearch,setRosterSearch]=useState('');
   const [portalTask,setPortalTask]=useState("");
   const [auxiliaryTask,setAuxiliaryTask]=useState("");
   const workspaceOpen = Boolean(auxiliaryTask) || quickAddDriverOpen || publicRelationsOpen || hrDepartmentOpen || raceOperationsOpen || financeDepartmentOpen || settingsOpen || adminMessagesOpen || arcaOperationsOpen;
@@ -1488,10 +1489,10 @@ export default function AdminPortal({
     sync();window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync);
   },[access?.userId]);
   return (
-    <AdminWorkspaceNav access={access} currentTask={portalTask||'home'} onNavigate={navigatePortalTask}>
+    <AdminWorkspaceNav access={access} currentTask={workspaceOpen?(portalTask||'home'):'home'} onNavigate={navigatePortalTask}>
       <div className="admin-legacy-workspace">
         {!workspaceOpen && <AdminHome tracks={tracks} history={raceHistory} access={access} seasonName={activeSeason?.name} pendingDrivers={pendingHrRequestCount} unread={adminMessageCountReady?adminUnreadCount:null} issues={openIssueCount}/>}
-        {workspaceOpen && <header className="admin-section-toolbar"><h1>{ADMIN_TASKS.find(t=>t.id===portalTask)?.label||'League workspace'}</h1><button type="button" data-variant="secondary" onClick={goAdminHome}>← Overview</button></header>}
+
         {auxiliaryTask==='independent' && access?.isSuperAdmin === true && <>
           <IndependentSeatRequests admin />
           <details><summary>Manual assignment drafts</summary><IndependentAssignmentDrafts supabase={supabase} roster={activeSeason?.drivers || visibleDrivers || []}/></details>
@@ -1516,7 +1517,7 @@ export default function AdminPortal({
         </section>}
 
         {publicRelationsOpen && (
-          <div style={financeOverlayStyle}>
+          <div className="brlw-frame" style={financeOverlayStyle}>
             <div style={prDepartmentShellStyle}>
               <div style={prDepartmentHeaderStyle}>
                 <div style={{ minWidth: 0 }}>
@@ -1539,7 +1540,7 @@ export default function AdminPortal({
                   ["stories", "Stories"],
                   ["interviews", "AI Media"],
                 ].map(([key, label]) => (
-                  <button key={key} type="button" onClick={() => setPublicRelationsTab(key)} style={{ ...financeSegmentButtonStyle(publicRelationsTab === key), flex: "0 0 auto" }}>{label}</button>
+                  <button key={key} type="button" aria-pressed={publicRelationsTab===key} onClick={() => ["ticker","winner","media","watch"].includes(key)?navigatePortalTask(key):setPublicRelationsTab(key)} style={{ ...financeSegmentButtonStyle(publicRelationsTab === key), flex: "0 0 auto" }}>{label}</button>
                 ))}
               </div>
 
@@ -1905,8 +1906,8 @@ export default function AdminPortal({
               setDnfReasons,
               setNewTrackName,
               setNewTrackStageCount,
-              setRaceOperationsOpen,
-              setRaceOperationsTab,
+              setRaceOperationsOpen: value=>value?setRaceOperationsOpen(true):goAdminHome(),
+              setRaceOperationsTab: key => ({tracks:1,drafts:1,history:1}[key]?navigatePortalTask(key==="history"?"race-history":key):setRaceOperationsTab(key)),
               stage1,
               stage2,
               stage3,
@@ -1923,7 +1924,7 @@ export default function AdminPortal({
         )}
 
         {hrDepartmentOpen && (
-          <div style={financeOverlayStyle}>
+          <div className="brlw-frame" style={financeOverlayStyle}>
             <div style={financeShellStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
                 <div>
@@ -1934,7 +1935,7 @@ export default function AdminPortal({
                 <button type="button" onClick={goAdminHome} style={{ border: 0, borderRadius: 999, background: "#ffffff", color: "#111827", width: 46, height: 46, fontSize: 23, fontWeight: 1000, cursor: "pointer", boxShadow: "0 8px 20px rgba(15,23,42,0.12)" }}>×</button>
               </div>
 
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
+              <div data-admin-tabs style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 18 }}>
                 {[
                   ["overview", "HR Home"],
                   ["drivers", "Driver Assignments"],
@@ -1944,7 +1945,7 @@ export default function AdminPortal({
                   ["issues", "Issues & Feedback"],
                   ["contracts", "Contracts"],
                 ].map(([key, label]) => (
-                  <button key={key} type="button" onClick={() => setHrTab(key)} style={financeSegmentButtonStyle(hrTab === key)}>{label}</button>
+                  <button key={key} type="button" aria-pressed={hrTab===key} onClick={() => ({drivers:"roster",owners:"owners",access:"access"}[key] ? navigatePortalTask(({drivers:"roster",owners:"owners",access:"access"})[key]) : setHrTab(key))} style={financeSegmentButtonStyle(hrTab === key)}>{label}</button>
                 ))}
               </div>
 
@@ -2076,8 +2077,9 @@ export default function AdminPortal({
                   )}
                   {!editingDriverId && driverSaveStatus && <p role="status" style={{ fontWeight: 800, color: "#16803c" }}>{driverSaveStatus}</p>}
 
-                  <div style={{ display: "grid", gridTemplateColumns: isAdminMobile ? "1fr" : "repeat(auto-fit, minmax(245px, 1fr))", gap: 12, maxHeight: 520, overflowY: "auto" }}>
-                    {(visibleDrivers || drivers || []).map((driver) => (
+                  <label className="brlw-search">Search roster<input type="search" value={rosterSearch} onChange={e=>setRosterSearch(e.target.value)} placeholder="Gamertag, car number, team or manufacturer"/></label>
+                  <div className="brlw-roster" style={{ display: "grid", gridTemplateColumns: isAdminMobile ? "1fr" : "repeat(auto-fit, minmax(245px, 1fr))", gap: 12, maxHeight: 520, overflowY: "auto" }}>
+                    {(visibleDrivers || drivers || []).filter(driver=>[driver.name,'#'+driver.number,driver.team,getTeamFullName(driver.team),driver.manufacturer].join(" ").toLowerCase().includes(rosterSearch.trim().toLowerCase())).map((driver) => (
                       <div key={driver.id || driver.number} style={{ borderRadius: 24, padding: 16, background: "#ffffff", border: "1px solid #e5e7eb", boxShadow: "0 12px 30px rgba(15,23,42,0.07)" }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
                           <div style={{ width: 48, height: 48, borderRadius: 16, background: "#111827", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 1000 }}>#{driver.number}</div>
@@ -2095,7 +2097,7 @@ export default function AdminPortal({
                         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
                           <button onClick={() => openEditDriver(driver)} style={{ ...adminSecondaryButtonStyle, padding: "8px 12px", fontSize: 12 }}>Edit</button>
                           {driver.retired ? (<button onClick={() => unretireDriver(driver.id)} style={{ ...adminSecondaryButtonStyle, padding: "8px 12px", fontSize: 12 }}>Unretire</button>) : (<button onClick={() => retireDriver(driver.id)} style={{ ...adminSecondaryButtonStyle, padding: "8px 12px", fontSize: 12 }}>Retire</button>)}
-                          <button onClick={() => removeDriver(driver.id)} style={{ ...adminDangerButtonStyle, padding: "8px 12px", fontSize: 12 }}>Remove</button>
+                          <button data-variant="danger" onClick={() => removeDriver(driver.id)} style={{ ...adminDangerButtonStyle, padding: "8px 12px", fontSize: 12 }}>Remove</button>
                         </div>
                       </div>
                     ))}
@@ -2415,7 +2417,7 @@ export default function AdminPortal({
         )}
 
         {financeDepartmentOpen && (
-          <div style={financeOverlayStyle}>
+          <div className="brlw-frame" style={financeOverlayStyle}>
             <div style={financeShellStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
                 <div>
@@ -2441,7 +2443,7 @@ export default function AdminPortal({
         <div id="admin-media-center" />
 
         {settingsOpen && (
-          <div style={financeOverlayStyle}>
+          <div className="brlw-frame" style={financeOverlayStyle}>
             <div style={financeShellStyle}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
                 <div>
@@ -2452,7 +2454,7 @@ export default function AdminPortal({
                 <button type="button" onClick={goAdminHome} style={{ border: 0, borderRadius: 999, background: "#ffffff", color: "#111827", width: 46, height: 46, fontSize: 23, fontWeight: 1000, cursor: "pointer", boxShadow: "0 8px 20px rgba(15,23,42,0.12)" }}>×</button>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: isAdminMobile ? "1fr" : "minmax(320px, 0.9fr) minmax(420px, 1.2fr)", gap: 16, alignItems: "start" }}>
+              <div className="brlw-settings" style={{ display: "grid", gridTemplateColumns: isAdminMobile ? "1fr" : "minmax(320px, 0.9fr) minmax(420px, 1.2fr)", gap: 16, alignItems: "start" }}>
                 <div style={{ ...adminReadableCardStyle, padding: 22, borderRadius: 32, background: "linear-gradient(135deg, rgba(175,82,222,0.14), rgba(255,255,255,0.94))", border: "1px solid rgba(175,82,222,0.20)", boxShadow: "0 18px 44px rgba(15,23,42,0.10)" }}>
                   <div style={{ fontSize: 12, fontWeight: 1000, letterSpacing: 1.4, textTransform: "uppercase", color: "#7e22ce" }}>League Settings</div>
                   <h2 style={{ margin: "4px 0 8px", fontSize: 30, letterSpacing: -0.9 }}>Season Manager</h2>
@@ -2621,7 +2623,7 @@ export default function AdminPortal({
 
         {/* ARCA SERIES OPERATIONS */}
         {arcaOperationsOpen && (
-          <div style={financeOverlayStyle}>
+          <div className="brlw-frame" style={financeOverlayStyle}>
             <div style={{ maxWidth: 1240, margin: "0 auto", background: "#f5f5f7", border: "1px solid rgba(17,24,39,0.10)", borderRadius: 34, boxShadow: "0 30px 90px rgba(15,23,42,0.22)", padding: 22 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
                 <div>
@@ -2641,7 +2643,7 @@ export default function AdminPortal({
                   <button
                     key={key}
                     type="button"
-                    onClick={() => setArcaOperationsTab(key)}
+                    aria-pressed={arcaOperationsTab===key} onClick={() => setArcaOperationsTab(key)}
                     style={{
                       padding: 18,
                       minHeight: 156,
